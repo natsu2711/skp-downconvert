@@ -17,6 +17,9 @@ export const metadata: Metadata = {
     'sketchup back save tool'
   ],
   authors: [{ name: 'SKP Downconvert Team' }],
+  verification: {
+    google: 'd8c0ebacb32ca2f5',
+  },
   openGraph: {
     title: 'SketchUp Version Converter Online | Downconvert .SKP Files',
     description: 'Instantly convert newer SketchUp (.skp) files (2026-2024) to legacy versions (2017-2023) online without installing desktop software.',
