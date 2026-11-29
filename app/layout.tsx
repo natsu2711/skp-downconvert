@@ -1,0 +1,78 @@
+import type { Metadata } from 'next';
+import './globals.css';
+
+export const metadata: Metadata = {
+  title: 'SketchUp Version Converter Online | Downconvert .SKP Files (2026 to 2017)',
+  description: 'Free online tool to downconvert SketchUp (.skp) files from newer versions (2026, 2025, 2024) to legacy versions (2017-2023). Instant, secure, no SketchUp Pro required.',
+  keywords: [
+    'convert sketchup to older version',
+    'sketchup version converter',
+    'downconvert sketchup',
+    'open sketchup 2026 in sketchup 2020',
+    'convert skp to 2017 online',
+    'sketchup back save tool'
+  ],
+  authors: [{ name: 'SKP Downconvert Team' }],
+  openGraph: {
+    title: 'SketchUp Version Converter Online | Downconvert .SKP Files',
+    description: 'Instantly convert newer SketchUp (.skp) files (2026-2024) to legacy versions (2017-2023) online without installing desktop software.',
+    url: 'https://skpdownconvert.com',
+    siteName: 'SKP Downconvert',
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'SketchUp Version Converter Online',
+    description: 'Instant online .skp file downconverter. Convert 2026/2025/2024 models to 2017-2023.',
+  },
+};
+
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <html lang="en">
+      <head>
+        <link rel="icon" href="/favicon.ico" sizes="any" />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              '@context': 'https://schema.org',
+              '@type': 'WebApplication',
+              name: 'SKP Downconvert',
+              url: 'https://skpdownconvert.com',
+              applicationCategory: 'DesignApplication',
+              operatingSystem: 'All',
+              offers: [
+                {
+                  '@type': 'Offer',
+                  name: 'Single Conversion Pass',
+                  price: '3.90',
+                  priceCurrency: 'USD',
+                },
+                {
+                  '@type': 'Offer',
+                  name: 'Project 5-Pack',
+                  price: '9.90',
+                  priceCurrency: 'USD',
+                },
+                {
+                  '@type': 'Offer',
+                  name: 'Studio Lifetime Unlimited',
+                  price: '24.90',
+                  priceCurrency: 'USD',
+                },
+              ],
+            }),
+          }}
+        />
+      </head>
+      <body className="antialiased selection:bg-brand-500 selection:text-white">
+        {children}
+      </body>
+    </html>
+  );
+}

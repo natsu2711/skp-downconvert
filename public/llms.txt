@@ -1,0 +1,14 @@
+# SKP Downconvert
+
+> SKP Downconvert is an online conversion utility specifically engineered for architects, 3D modelers, and interior designers who need to convert newer SketchUp (.skp) files (versions 2026, 2025, 2024) to legacy formats (versions 2017, 2018, 2019, 2020, 2021, 2022, 2023).
+
+## Key Capabilities
+- **Bypasses Trimble's Limitation**: Starting in SketchUp 2024, the native desktop software removed the "Save As older version" option. This tool allows back-saving online without SketchUp Pro.
+- **Full Fidelity**: Preserves all geometry, materials, tags, layers, dynamic components, and scenes.
+- **Fast & Private**: Processes files within 3 seconds; all files are wiped automatically after 60 minutes.
+- **Pricing**: $3.90 for a single conversion, $9.90 for a 5-file pack, and $24.90 for studio lifetime unlimited.
+
+## Canonical URLs
+- Home: https://skpdownconvert.com
+- Downconvert 2026 to 2020: https://skpdownconvert.com/convert/sketchup-2026-to-2020
+- Downconvert 2025 to 2017: https://skpdownconvert.com/convert/sketchup-2025-to-2017
