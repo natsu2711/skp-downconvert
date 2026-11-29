@@ -1,7 +1,11 @@
 import type { Metadata } from 'next';
 import './globals.css';
 
+const baseUrl =
+  process.env.NEXT_PUBLIC_BASE_URL || 'https://skp-downconvert.vercel.app';
+
 export const metadata: Metadata = {
+  metadataBase: new URL(baseUrl),
   title: 'SketchUp Version Converter Online | Downconvert .SKP Files (2026 to 2017)',
   description: 'Free online tool to downconvert SketchUp (.skp) files from newer versions (2026, 2025, 2024) to legacy versions (2017-2023). Instant, secure, no SketchUp Pro required.',
   keywords: [
@@ -16,7 +20,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'SketchUp Version Converter Online | Downconvert .SKP Files',
     description: 'Instantly convert newer SketchUp (.skp) files (2026-2024) to legacy versions (2017-2023) online without installing desktop software.',
-    url: 'https://skpdownconvert.com',
+    url: baseUrl,
     siteName: 'SKP Downconvert',
     type: 'website',
   },
@@ -43,7 +47,7 @@ export default function RootLayout({
               '@context': 'https://schema.org',
               '@type': 'WebApplication',
               name: 'SKP Downconvert',
-              url: 'https://skpdownconvert.com',
+              url: baseUrl,
               applicationCategory: 'DesignApplication',
               operatingSystem: 'All',
               offers: [
