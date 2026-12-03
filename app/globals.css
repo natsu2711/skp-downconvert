@@ -3,19 +3,56 @@
 @tailwind utilities;
 
 :root {
-  --foreground-rgb: 15, 23, 42;
-  --background-start-rgb: 248, 250, 252;
-  --background-end-rgb: 255, 255, 255;
+  color-scheme: light;
+  --background: #f6f5f3;
+  --foreground: #25252d;
+  --card: #ffffff;
+  --card-foreground: #25252d;
+  --primary: #7053d6;
+  --primary-foreground: #ffffff;
+  --secondary: #292832;
+  --secondary-foreground: #ffffff;
+  --muted: #eeedeb;
+  --muted-foreground: #77757f;
+  --accent: #eeebf8;
+  --accent-foreground: #6247c4;
+  --destructive: #cc4545;
+  --destructive-foreground: #ffffff;
+  --border: #e3e1e6;
+  --input: #dedce2;
+  --ring: #927adf;
+  --radius: 0.75rem;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #17171c;
+  --foreground: #eeedf2;
+  --card: #202026;
+  --card-foreground: #eeedf2;
+  --primary: #ae98ff;
+  --primary-foreground: #211b33;
+  --secondary: #eeedf2;
+  --secondary-foreground: #25252d;
+  --muted: #292930;
+  --muted-foreground: #a5a3af;
+  --accent: #322b43;
+  --accent-foreground: #c5b4ff;
+  --destructive: #e76a6a;
+  --destructive-foreground: #ffffff;
+  --border: #34333d;
+  --input: #3e3c48;
+  --ring: #ae98ff;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  color: rgb(var(--foreground-rgb));
-  background: linear-gradient(
-      to bottom,
-      transparent,
-      rgb(var(--background-end-rgb))
-    )
-    rgb(var(--background-start-rgb));
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", "PingFang SC", "Hiragino Sans GB", sans-serif;
   min-height: 100vh;
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
 }

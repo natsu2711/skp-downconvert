@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import './globals.css';
+import AnalyticsScripts from '../components/AnalyticsScripts';
+import { buildHrefLangAlternates } from '../lib/i18n';
 
 const baseUrl =
   process.env.NEXT_PUBLIC_BASE_URL || 'https://skp-downconvert.vercel.app';
@@ -19,6 +21,10 @@ export const metadata: Metadata = {
   authors: [{ name: 'SKP Downconvert Team' }],
   verification: {
     google: 'd8c0ebacb32ca2f5',
+  },
+  alternates: {
+    canonical: baseUrl,
+    languages: buildHrefLangAlternates(baseUrl),
   },
   openGraph: {
     title: 'SketchUp Version Converter Online | Downconvert .SKP Files',
@@ -77,8 +83,9 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="antialiased selection:bg-brand-500 selection:text-white">
+      <body className="bg-background text-foreground antialiased selection:bg-primary selection:text-primary-foreground">
         {children}
+        <AnalyticsScripts />
       </body>
     </html>
   );
