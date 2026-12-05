@@ -108,7 +108,7 @@ export default function RootLayout({
               offers: [
                 {
                   '@type': 'Offer',
-                  name: 'Daily Free Tier (1/day, up to 20 MB)',
+                  name: 'Daily Free Tier (Sign-in required, 1/day, up to 20 MB)',
                   price: '0.00',
                   priceCurrency: 'USD',
                 },
@@ -126,7 +126,7 @@ export default function RootLayout({
                 },
                 {
                   '@type': 'Offer',
-                  name: 'Studio Lifetime Unlimited',
+                  name: 'Annual Pro Unlimited (365 Days)',
                   price: '24.90',
                   priceCurrency: 'USD',
                 },

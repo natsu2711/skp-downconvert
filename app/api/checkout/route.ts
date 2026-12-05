@@ -22,11 +22,11 @@ export async function POST(req: NextRequest) {
         name: 'SKP Pro Monthly Pass (30 Days Unlimited)',
         desc: 'Unlimited SketchUp conversions for 30 days · Up to 200 MB · Priority queue',
       },
-      lifetime: {
+      yearly: {
         price: 24.9,
         credits: 0,
-        name: 'SKP Studio Lifetime Unlimited Pass',
-        desc: 'Unlimited SketchUp conversions forever · All future releases · VIP queue',
+        name: 'SKP Pro Annual Pass (365 Days Unlimited)',
+        desc: 'Unlimited SketchUp conversions for 1 full year · Up to 200 MB · VIP priority queue',
       },
     };
 

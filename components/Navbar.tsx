@@ -30,7 +30,7 @@ interface NavbarProps {
   onToggleTheme: () => void;
   userEmail: string | null;
   userProfile: {
-    plan: 'free' | 'pack5' | 'monthly' | 'lifetime';
+    plan: 'free' | 'pack5' | 'monthly' | 'yearly';
     planExpiresAt?: string | null;
     credits: number;
   } | null;
@@ -153,10 +153,10 @@ export default function Navbar({
             <>
               <span className="hidden sm:inline-flex h-10 items-center gap-1.5 rounded-xl border border-primary/25 bg-accent px-3 font-mono-tech text-xs font-semibold text-accent-foreground">
                 <Coins className="h-3.5 w-3.5" aria-hidden="true" />
-                {userProfile?.plan === 'lifetime'
-                  ? 'Lifetime ∞'
+                {userProfile?.plan === 'yearly'
+                  ? 'Annual Pro ∞'
                   : userProfile?.plan === 'monthly'
-                  ? 'Pro Monthly ∞'
+                  ? 'Monthly Pro ∞'
                   : `${userProfile?.credits ?? 0} credits`}
               </span>
               {isAdmin && (
@@ -264,10 +264,10 @@ export default function Navbar({
               <div className="mt-2 flex items-center justify-between rounded-xl border border-primary/20 bg-accent px-3 py-2.5 text-xs font-semibold text-accent-foreground">
                 <span>Account Balance</span>
                 <span className="font-mono-tech">
-                  {userProfile.plan === 'lifetime'
-                    ? 'Lifetime ∞'
+                  {userProfile.plan === 'yearly'
+                    ? 'Annual Pro ∞'
                     : userProfile.plan === 'monthly'
-                    ? 'Pro Monthly ∞'
+                    ? 'Monthly Pro ∞'
                     : `${userProfile.credits} credits`}
                 </span>
               </div>

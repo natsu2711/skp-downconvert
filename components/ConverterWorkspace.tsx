@@ -24,7 +24,8 @@ import { trackEvent } from '../lib/analytics';
 
 export interface QuotaState {
   authenticated: boolean;
-  plan: 'free' | 'pack5' | 'monthly' | 'lifetime';
+  requiresAuthForDownload?: boolean;
+  plan: 'free' | 'pack5' | 'monthly' | 'yearly';
   planExpiresAt?: string | null;
   credits: number;
   isUnlimited: boolean;
@@ -78,7 +79,7 @@ interface ConverterWorkspaceProps {
   paidStatus: string | null;
   claimingFree: boolean;
   userProfile: {
-    plan: 'free' | 'pack5' | 'monthly' | 'lifetime';
+    plan: 'free' | 'pack5' | 'monthly' | 'yearly';
     planExpiresAt?: string | null;
     credits: number;
   } | null;
@@ -153,12 +154,14 @@ export default function ConverterWorkspace({
     : Number(convertedResult?.fileSizeMb || 0);
   const exceedsFreeSize =
     !quota.isUnlimited && activeFileSizeMb > quota.freeMaxMb;
-  const guestCanUnlockBySignIn =
-    !quota.authenticated && activeFileSizeMb > 10 && activeFileSizeMb <= 20;
+  const needsLoginToDownload = !quota.authenticated && !isDemoMode;
   const canUseFreeDaily =
-    !quota.isUnlimited && quota.dailyRemaining > 0 && !exceedsFreeSize;
+    quota.authenticated &&
+    !quota.isUnlimited &&
+    quota.dailyRemaining > 0 &&
+    !exceedsFreeSize;
   const isUnlocked =
-    Boolean(paidStatus) || isDemoMode || quota.isUnlimited;
+    isDemoMode || (quota.authenticated && (Boolean(paidStatus) || quota.isUnlimited));
 
   return (
     <form
@@ -211,13 +214,25 @@ export default function ConverterWorkspace({
           <div className="flex items-center gap-2 font-semibold text-emerald-700 dark:text-emerald-400">
             <Crown className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>
-              {quota.plan === 'lifetime'
+              {quota.plan === 'yearly'
                 ? isZh
-                  ? '终身会员已激活：无限次转换 · 单文件最高 200 MB · VIP 通道'
-                  : 'Studio Lifetime Active: Unlimited conversions · Up to 200 MB · VIP Priority'
+                  ? '年卡 Pro 已激活：全年无限次转换 · 单文件最高 200 MB · VIP 通道'
+                  : 'Annual Pro Active: Unlimited conversions all year · Up to 200 MB · VIP Priority'
                 : isZh
                 ? '月卡 Pro 已激活：30 天内无限次转换 · 单文件最高 200 MB'
-                : 'Pro Monthly Active: Unlimited conversions · Up to 200 MB · Priority Queue'}
+                : 'Monthly Pro Active: Unlimited conversions · Up to 200 MB · Priority Queue'}
+            </span>
+          </div>
+        ) : !quota.authenticated ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-accent px-2.5 py-0.5 font-mono-tech text-[11px] font-bold text-accent-foreground">
+              <Gauge className="h-3.5 w-3.5" aria-hidden="true" />
+              {isZh ? '下载需登录账号' : 'Sign in required to download'}
+            </span>
+            <span className="font-medium text-muted-foreground">
+              {isZh
+                ? `免费登录即享每天 1 次免费下载（单文件上限 ${quota.freeMaxMb} MB，UTC 0点重置）`
+                : `Sign in free for 1 free download daily (up to ${quota.freeMaxMb} MB · Resets 00:00 UTC)`}
             </span>
           </div>
         ) : quota.dailyRemaining > 0 ? (
@@ -229,13 +244,9 @@ export default function ConverterWorkspace({
                 : `Daily Free Quota: ${quota.dailyRemaining} / ${quota.dailyLimit} left`}
             </span>
             <span className="font-medium text-muted-foreground">
-              {quota.authenticated
-                ? isZh
-                  ? `登录账号专享单文件 ≤ ${quota.freeMaxMb} MB（UTC 0点重置）`
-                  : `Signed-in limit: up to ${quota.freeMaxMb} MB · Resets 00:00 UTC`
-                : isZh
-                ? `访客单文件上限 ${quota.freeMaxMb} MB · 免费登录立即翻倍至 20 MB`
-                : `Guest limit: up to ${quota.freeMaxMb} MB · Sign in free to double to 20 MB`}
+              {isZh
+                ? `单文件上限 ${quota.freeMaxMb} MB（UTC 0点自动重置）`
+                : `Up to ${quota.freeMaxMb} MB per free download · Resets 00:00 UTC`}
             </span>
           </div>
         ) : (
@@ -248,8 +259,8 @@ export default function ConverterWorkspace({
             </span>
             <span className="font-medium text-muted-foreground">
               {isZh
-                ? '升级 $4.90 5次包（永不过期）或 $9.90 月卡解锁无限次 + 200 MB'
-                : 'Upgrade to 5-Pack ($4.90, never expires) or Monthly Unlimited ($9.90) for 200 MB'}
+                ? '升级 $4.90 五次包、$9.90 月卡或 $24.90 年卡解锁无限次 + 200 MB'
+                : 'Upgrade to 5-Pack ($4.90), Monthly ($9.90), or Annual Pro ($24.90/yr)'}
             </span>
           </div>
         )}
@@ -259,10 +270,10 @@ export default function ConverterWorkspace({
             <button
               type="button"
               onClick={onOpenAuth}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-primary/30 bg-card px-2.5 py-1 text-[11px] font-bold text-primary transition-colors hover:bg-primary hover:text-white"
+              className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-primary px-2.5 py-1 text-[11px] font-bold text-white transition-opacity hover:opacity-90"
             >
               <UserPlus className="h-3 w-3" aria-hidden="true" />
-              {isZh ? '登录解锁 20MB 免费额度' : 'Sign in for 20 MB free'}
+              {isZh ? '免费登录领额度' : 'Sign in free'}
             </button>
           )}
           {!quota.isUnlimited && (
@@ -270,7 +281,7 @@ export default function ConverterWorkspace({
               href="#pricing"
               className="font-mono-tech text-[11px] font-bold text-cta underline underline-offset-4 hover:opacity-80"
             >
-              {isZh ? '查看次卡 / 月卡 / 终身 →' : '5-Pack · Monthly · Lifetime →'}
+              {isZh ? '查看次卡 / 月卡 / 年卡 →' : '5-Pack · Monthly · Annual →'}
             </a>
           )}
         </div>
@@ -631,8 +642,8 @@ export default function ConverterWorkspace({
                 </p>
                 <p className="mt-1 max-w-xs text-xs leading-5 text-muted-foreground">
                   {isZh
-                    ? `每天免费 1 次（登录上限 20 MB / 访客 10 MB）；超额或 200 MB 大模型可按需选择 $4.90 五次包、$9.90 月卡或 $24.90 终身卡。`
-                    : `1 free download per day (up to ${quota.freeMaxMb} MB). Need more files or models up to 200 MB? Unlock with 5-Pack ($4.90), Monthly ($9.90), or Lifetime ($24.90).`}
+                    ? `登录后每天免费下载 1 次（上限 20 MB）；超额或 200 MB 大模型可选 $4.90 五次包、$9.90 月卡或 $24.90 年卡。`
+                    : `Sign in to get 1 free download daily (up to 20 MB). Need more files or 200 MB models? Upgrade to 5-Pack ($4.90), Monthly ($9.90), or Annual Pro ($24.90/yr).`}
                 </p>
               </div>
             ) : (
@@ -661,7 +672,7 @@ export default function ConverterWorkspace({
                   <div className="space-y-2.5">
                     <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3 py-2 text-xs font-medium text-emerald-700 dark:text-emerald-400">
                       {isDemoMode
-                        ? 'Sample conversion complete! Upload your own .skp file above to use your daily free conversion.'
+                        ? 'Sample conversion complete! Sign in free and upload your own .skp file above to use your daily free download.'
                         : paidStatus === 'free_daily'
                         ? isZh
                           ? '已使用今日免费额度解锁，立即下载您的低版本模型！'
@@ -695,6 +706,34 @@ export default function ConverterWorkspace({
                       </a>
                     )}
                   </div>
+                ) : needsLoginToDownload ? (
+                  <div className="space-y-2.5">
+                    <div className="rounded-xl border border-primary/25 bg-accent/60 px-3 py-2.5 text-xs font-medium text-accent-foreground">
+                      {exceedsFreeSize
+                        ? isZh
+                          ? `转换已就绪（${convertedResult.fileSizeMb} MB）。请先登录账号，再升级次卡 / 月卡 / 年卡解锁 200 MB 大文件下载。`
+                          : `Conversion ready (${convertedResult.fileSizeMb} MB). Sign in first to unlock commercial models over 20 MB.`
+                        : isZh
+                        ? `转换已就绪（${convertedResult.fileSizeMb} MB ≤ 20 MB）！免费登录后即可使用「每日 1 次免费额度」立即下载。`
+                        : `Conversion ready (${convertedResult.fileSizeMb} MB ≤ 20 MB)! Sign in free to claim your 1/day free download immediately.`}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={onOpenAuth}
+                      className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-white shadow-md shadow-primary/25 transition-all hover:-translate-y-0.5 hover:bg-primary-hover"
+                    >
+                      <UserPlus className="h-4 w-4" aria-hidden="true" />
+                      <span>
+                        {exceedsFreeSize
+                          ? isZh
+                            ? '登录账号并解锁下载'
+                            : 'Sign In to Unlock Download'
+                          : isZh
+                          ? '免费登录并下载（每日免费 1 次）'
+                          : 'Sign In Free to Download (1 Free / Day)'}
+                      </span>
+                    </button>
+                  </div>
                 ) : canUseFreeDaily ? (
                   <div className="space-y-2.5">
                     <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3 py-2 text-xs font-medium text-emerald-700 dark:text-emerald-400">
@@ -723,34 +762,13 @@ export default function ConverterWorkspace({
                     {/* Clear Trigger Reason Banner */}
                     <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-800 dark:text-amber-300">
                       {exceedsFreeSize
-                        ? guestCanUnlockBySignIn
-                          ? isZh
-                            ? `当前文件 ${convertedResult.fileSizeMb} MB 超出访客 10 MB 免费上限。免费登录即可提升至 20 MB 免费下载，或直接升级支持 200 MB。`
-                            : `File (${convertedResult.fileSizeMb} MB) exceeds the 10 MB guest free limit. Sign in free for 20 MB daily limit, or upgrade for 200 MB.`
-                          : isZh
+                        ? isZh
                           ? `当前商业级模型 ${convertedResult.fileSizeMb} MB 超过免费档 ${quota.freeMaxMb} MB 上限，升级任意付费档立即解锁最高 200 MB。`
                           : `Commercial-size model (${convertedResult.fileSizeMb} MB) exceeds the ${quota.freeMaxMb} MB free limit. Upgrade below to unlock up to 200 MB.`
                         : isZh
-                        ? '今日免费额度（1/1）已用完，UTC 0点重置。升级次卡、月卡或终身会员立即下载。'
+                        ? '今日免费额度（1/1）已用完，UTC 0点重置。升级次卡、月卡或年卡立即下载。'
                         : 'Today’s 1 free download has been used (resets 00:00 UTC). Choose a plan below for instant unlock.'}
                     </div>
-
-                    {guestCanUnlockBySignIn && (
-                      <button
-                        type="button"
-                        onClick={onOpenAuth}
-                        className="flex min-h-[44px] w-full cursor-pointer items-center justify-between rounded-xl bg-primary px-3.5 py-2.5 text-xs font-bold text-white transition-opacity hover:opacity-95"
-                      >
-                        <span>
-                          {isZh
-                            ? '免费登录，立即升级 20 MB 每日免费额度'
-                            : 'Sign In Free to Unlock 20 MB Daily Limit'}
-                        </span>
-                        <span className="rounded-md bg-black/20 px-2 py-0.5 font-mono-tech">
-                          $0
-                        </span>
-                      </button>
-                    )}
 
                     {userProfile && userProfile.credits > 0 && (
                       <button
@@ -809,18 +827,18 @@ export default function ConverterWorkspace({
                     <button
                       type="button"
                       disabled={!!checkoutLoading}
-                      onClick={() => onCheckout('lifetime')}
+                      onClick={() => onCheckout('yearly')}
                       className="flex min-h-[44px] w-full cursor-pointer items-center justify-between rounded-xl bg-cta px-3.5 py-2.5 text-xs font-bold text-cta-foreground shadow-sm transition-colors hover:bg-cta-hover disabled:opacity-60"
                     >
                       <span>
-                        {checkoutLoading === 'lifetime'
+                        {checkoutLoading === 'yearly'
                           ? 'Redirecting...'
                           : isZh
-                          ? '工作室终身买断（永久无限次 · 最超值）'
-                          : 'Studio Lifetime Unlimited (Best Value)'}
+                          ? 'Pro 年卡（365 天无限次 · 省 79%）'
+                          : 'Annual Pro Pass (365 Days Unlimited · Save 79%)'}
                       </span>
                       <span className="rounded-md bg-black/20 px-2 py-0.5 font-mono-tech">
-                        $24.90
+                        $24.90/yr
                       </span>
                     </button>
                   </div>

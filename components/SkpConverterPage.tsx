@@ -28,13 +28,14 @@ const DIRECT_ORACLE_BACKEND =
 
 const DEFAULT_QUOTA: QuotaState = {
   authenticated: false,
+  requiresAuthForDownload: true,
   plan: 'free',
   credits: 0,
   isUnlimited: false,
   dailyLimit: 1,
   usedToday: 0,
   dailyRemaining: 1,
-  freeMaxMb: 10,
+  freeMaxMb: 20,
   paidMaxMb: 200,
 };
 
@@ -104,7 +105,7 @@ export default function SkpConverterPage({
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [userProfile, setUserProfile] = useState<{
-    plan: 'free' | 'pack5' | 'monthly' | 'lifetime';
+    plan: 'free' | 'pack5' | 'monthly' | 'yearly';
     planExpiresAt?: string | null;
     credits: number;
   } | null>(null);
@@ -177,6 +178,17 @@ export default function SkpConverterPage({
           setAccessToken(session.access_token);
           setUserEmail(session.user.email || null);
           loadUserProfile(session.access_token);
+          // Restore any conversion completed right before sign-in so user can download immediately
+          if (typeof window !== 'undefined') {
+            const saved = window.sessionStorage.getItem('skp_last_result');
+            if (saved) {
+              try {
+                setConvertedResult((prev: any) => prev || JSON.parse(saved));
+              } catch {
+                // ignore parse errors
+              }
+            }
+          }
         } else {
           setAccessToken(null);
           setUserEmail(null);
@@ -430,6 +442,10 @@ export default function SkpConverterPage({
 
   const handleClaimFreeDownload = async () => {
     if (!convertedResult || claimingFree) return;
+    if (!accessToken) {
+      setAuthModalOpen(true);
+      return;
+    }
     setClaimingFree(true);
     setError(null);
     try {
@@ -506,6 +522,10 @@ export default function SkpConverterPage({
   };
 
   const handleCheckout = async (plan: string) => {
+    if (!accessToken) {
+      setAuthModalOpen(true);
+      return;
+    }
     setCheckoutLoading(plan);
     setError(null);
     trackEvent('skp_checkout_click', { plan });

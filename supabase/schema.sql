@@ -1,24 +1,23 @@
 -- =====================================================================
--- SKP Downconvert · Supabase Production Schema v2 (Quota + 3 Paid Tiers)
--- Supports: Free Daily Quota (IP+FP / User) + Pack5 ($4.90) + Monthly ($9.90) + Lifetime ($24.90)
+-- SKP Downconvert · Supabase Production Schema v3 (Login-Gated Quota + Annual Plan)
+-- Tiers: Free Daily (Login Required, 1/day <= 20MB) + Pack5 ($4.90) + Monthly ($9.90) + Yearly ($24.90/yr)
 -- =====================================================================
 
--- 1. Profiles table (User account, plan tier, expiry for monthly, and credit balance)
+-- 1. Profiles table
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   email text not null,
-  plan text not null default 'free' check (plan in ('free', 'pack5', 'monthly', 'lifetime')),
+  plan text not null default 'free' check (plan in ('free', 'pack5', 'monthly', 'yearly')),
   plan_expires_at timestamptz,
   credits integer not null default 0 check (credits >= 0),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
 
--- Safe migrations if table already existed from v1
 alter table public.profiles add column if not exists plan_expires_at timestamptz;
 alter table public.profiles drop constraint if exists profiles_plan_check;
 alter table public.profiles add constraint profiles_plan_check
-  check (plan in ('free', 'pack5', 'monthly', 'lifetime'));
+  check (plan in ('free', 'pack5', 'monthly', 'yearly'));
 
 -- 2. Orders table (Idempotent Stripe payment ledger)
 create table if not exists public.orders (
@@ -26,7 +25,7 @@ create table if not exists public.orders (
   user_id uuid references public.profiles(id) on delete set null,
   email text,
   stripe_session_id text unique not null,
-  plan text not null check (plan in ('single', 'pack5', 'monthly', 'lifetime')),
+  plan text not null check (plan in ('single', 'pack5', 'monthly', 'yearly')),
   amount_cents integer not null default 0,
   credits_granted integer not null default 0,
   file_id text,
@@ -36,9 +35,9 @@ create table if not exists public.orders (
 
 alter table public.orders drop constraint if exists orders_plan_check;
 alter table public.orders add constraint orders_plan_check
-  check (plan in ('single', 'pack5', 'monthly', 'lifetime'));
+  check (plan in ('single', 'pack5', 'monthly', 'yearly'));
 
--- 3. Conversion jobs table (Usage analytics & error audit)
+-- 3. Conversion jobs table
 create table if not exists public.conversion_jobs (
   id uuid primary key default gen_random_uuid(),
   user_id uuid references public.profiles(id) on delete set null,
@@ -53,7 +52,7 @@ create table if not exists public.conversion_jobs (
   created_at timestamptz not null default now()
 );
 
--- 4. Daily Free Quota Ledger (Anti-abuse: user:<id> or anon:<ip_hash>:<fp_hash>)
+-- 4. Daily Free Quota Ledger (Account-bound: user:<uuid>, resets UTC daily)
 create table if not exists public.daily_quota_usage (
   quota_key text not null,
   usage_date date not null default (now() at time zone 'utc')::date,
@@ -110,7 +109,7 @@ create trigger on_auth_user_created
   after insert on auth.users
   for each row execute procedure public.handle_new_user();
 
--- RPC 1: Atomically grant pack5 credits, 30-day monthly pass, or lifetime pass
+-- RPC 1: Atomically grant pack5 credits, 30-day monthly pass, or 365-day yearly pass
 create or replace function public.grant_order_credits(
   p_user_id uuid,
   p_email text,
@@ -142,18 +141,18 @@ begin
   end if;
 
   if p_user_id is not null then
-    if p_plan = 'lifetime' then
+    if p_plan = 'yearly' then
       update public.profiles
-      set plan = 'lifetime', plan_expires_at = null, updated_at = now()
+      set
+        plan = 'yearly',
+        plan_expires_at = greatest(coalesce(plan_expires_at, now()), now()) + interval '365 days',
+        updated_at = now()
       where id = p_user_id;
     elsif p_plan = 'monthly' then
       update public.profiles
       set
-        plan = case when plan = 'lifetime' then 'lifetime' else 'monthly' end,
-        plan_expires_at = case
-          when plan = 'lifetime' then null
-          else greatest(coalesce(plan_expires_at, now()), now()) + interval '30 days'
-        end,
+        plan = case when plan = 'yearly' and plan_expires_at > now() then 'yearly' else 'monthly' end,
+        plan_expires_at = greatest(coalesce(plan_expires_at, now()), now()) + interval '30 days',
         updated_at = now()
       where id = p_user_id;
     elsif p_credits > 0 then
@@ -161,7 +160,7 @@ begin
       set
         credits = credits + p_credits,
         plan = case
-          when plan in ('lifetime', 'monthly') then plan
+          when plan in ('yearly', 'monthly') and plan_expires_at > now() then plan
           else 'pack5'
         end,
         updated_at = now()
@@ -173,7 +172,7 @@ begin
 end;
 $$;
 
--- RPC 2: Atomically consume 1 credit (or allow unlimited for lifetime / active monthly)
+-- RPC 2: Atomically consume 1 credit (or allow unlimited for active monthly / yearly)
 create or replace function public.consume_conversion_credit(p_user_id uuid)
 returns table(allowed boolean, remaining_credits integer, current_plan text)
 language plpgsql
@@ -195,12 +194,7 @@ begin
     return;
   end if;
 
-  if v_plan = 'lifetime' then
-    return query select true, v_credits, v_plan;
-    return;
-  end if;
-
-  if v_plan = 'monthly' and v_expires is not null and v_expires > now() then
+  if v_plan in ('monthly', 'yearly') and v_expires is not null and v_expires > now() then
     return query select true, v_credits, v_plan;
     return;
   end if;

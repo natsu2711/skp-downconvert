@@ -5,7 +5,7 @@ const PLAN_CREDITS: Record<string, number> = {
   single: 1,
   pack5: 5,
   monthly: 0,
-  lifetime: 0,
+  yearly: 0,
 };
 
 export async function POST(req: NextRequest) {

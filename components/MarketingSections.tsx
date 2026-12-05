@@ -75,7 +75,7 @@ const FAQS = [
   {
     num: '03',
     q: 'How does the daily free quota work?',
-    a: 'Every user gets 1 free conversion per day (up to 10 MB for guests, or sign in free to double the limit to 20 MB; resets at 00:00 UTC). For larger commercial buildings up to 200 MB or multiple files per day, choose our $4.90 5-File Pack, $9.90 Monthly Pro, or $24.90 Studio Lifetime pass.',
+    a: 'Every signed-in user gets 1 free download per day (up to 20 MB per file, resets at 00:00 UTC). Signing in takes one click via Google or email link. For commercial buildings up to 200 MB or multiple files per day, upgrade to our $4.90 5-File Pack, $9.90 Monthly Pro, or $24.90 Annual Pro pass.',
   },
   {
     num: '04',
@@ -426,13 +426,13 @@ export default function MarketingSections({
             </h2>
             <p className="mt-2.5 text-sm text-muted-foreground md:text-base">
               {isZh
-                ? '日常零散小模型每天免费用；商业级 200 MB 大模型与高频改图按需选择次卡、月卡或终身买断。'
-                : 'Try small models free every day. Unlock 200 MB commercial projects and unlimited workflows with a 5-Pack, Monthly Pro, or Studio Lifetime pass.'}
+                ? '免费登录即可每天下载 1 次 20 MB 内模型；200 MB 商业大模型与高频改图按需选择次卡、月卡或年卡。'
+                : 'Sign in free for 1 download every day (up to 20 MB). Unlock 200 MB commercial projects and unlimited workflows with a 5-Pack, Monthly Pro, or Annual Pro pass.'}
             </p>
           </div>
 
           <div className="mx-auto mt-10 grid max-w-6xl gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {/* Tier 1: Free Daily */}
+            {/* Tier 1: Free Daily (Login Required) */}
             <div className="cad-card flex flex-col justify-between rounded-2xl p-6">
               <div>
                 <p className="font-mono-tech text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
@@ -442,13 +442,13 @@ export default function MarketingSections({
                   $0
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {isZh ? '每天 UTC 0点自动重置' : 'Resets daily at 00:00 UTC'}
+                  {isZh ? '需免费登录 · UTC 0点重置' : 'Free account required · Resets 00:00 UTC'}
                 </p>
                 <ul className="mt-6 space-y-2.5 text-xs text-muted-foreground sm:text-sm">
                   {[
-                    isZh ? '每天 1 次免费转换下载' : '1 free conversion per day',
-                    isZh ? '登录最高 20 MB（访客 10 MB）' : 'Up to 20 MB signed-in (10 MB guest)',
-                    isZh ? '支持全系列版本头免费检测' : 'Free header inspection & legacy export',
+                    isZh ? '登录后每天免费下载 1 次' : '1 free download per day (signed in)',
+                    isZh ? '单文件上限 20 MB（构件/小方案）' : 'Up to 20 MB per SKP model',
+                    isZh ? '免费在线识别版本与材质保留' : 'Free header check & material preservation',
                   ].map((item) => (
                     <li key={item} className="flex items-start gap-2">
                       <Check
@@ -467,7 +467,7 @@ export default function MarketingSections({
                 }}
                 className="mt-7 h-11 w-full cursor-pointer rounded-xl border border-border bg-background text-xs font-bold text-foreground transition-colors hover:border-primary hover:bg-accent/50 sm:text-sm"
               >
-                {isZh ? '免费登录领 20MB 额度' : 'Sign In for 20 MB Free'}
+                {isZh ? '免费登录领每日额度' : 'Sign In Free (1/Day)'}
               </button>
             </div>
 
@@ -516,7 +516,7 @@ export default function MarketingSections({
             {/* Tier 3: Monthly Pro (月卡 · Price Anchor) */}
             <div className="relative flex flex-col justify-between rounded-2xl border-2 border-primary bg-card p-6 shadow-lg shadow-primary/10">
               <span className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-primary px-3 py-0.5 font-mono-tech text-[10px] font-bold uppercase tracking-wider text-white">
-                {isZh ? '赶图期最受欢迎' : 'Sprint Favorite'}
+                {isZh ? '赶图期首选' : 'Sprint Favorite'}
               </span>
               <div>
                 <p className="font-mono-tech text-xs font-bold uppercase tracking-wider text-primary">
@@ -559,27 +559,32 @@ export default function MarketingSections({
               </button>
             </div>
 
-            {/* Tier 4: Studio Lifetime (终身买断 · Highlighted Best Value Anchor) */}
+            {/* Tier 4: Annual Pro (年卡 · Highlighted Best Value) */}
             <div className="relative flex flex-col justify-between rounded-2xl border-2 border-cta bg-gradient-to-b from-cta/[0.06] via-card to-card p-6 shadow-xl shadow-cta/15">
               <span className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-cta px-3 py-0.5 font-mono-tech text-[10px] font-bold uppercase tracking-wider text-white shadow">
-                {isZh ? '仅 2.5 个月价 · 最超值' : 'Best Value · 2.5× Monthly'}
+                {isZh ? '仅 $2.08/月 · 省 79%' : 'Best Value · Save 79%'}
               </span>
               <div>
                 <p className="font-mono-tech text-xs font-bold uppercase tracking-wider text-cta">
-                  {isZh ? '终身买断 · Lifetime' : 'Studio Lifetime'}
+                  {isZh ? 'Pro 年卡 · Annual' : 'Annual Pro'}
                 </p>
-                <p className="mt-2 font-heading text-4xl font-extrabold tracking-tight">
-                  $24.90
-                </p>
+                <div className="mt-2 flex items-baseline gap-1">
+                  <span className="font-heading text-4xl font-extrabold tracking-tight">
+                    $24.90
+                  </span>
+                  <span className="font-mono-tech text-xs font-semibold text-muted-foreground">
+                    / year
+                  </span>
+                </div>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {isZh ? '一次买断，工作室终身免续费' : 'Pay once, unlimited forever'}
+                  {isZh ? '全年 365 天无限次 · 仅 2.5 个月价' : '$2.08/mo billed annually · 365 days'}
                 </p>
                 <ul className="mt-6 space-y-2.5 text-xs text-foreground sm:text-sm">
                   {[
-                    isZh ? '永久无限次转换（最高 200 MB）' : 'Unlimited conversions forever (200 MB)',
-                    isZh ? '支持未来所有 SketchUp 新版本' : 'All current & future SKP releases',
+                    isZh ? '全年 365 天无限次转换（最高 200 MB）' : 'Unlimited conversions for 365 days (200 MB)',
+                    isZh ? '全面支持全年所有 SketchUp 新版本' : 'All current & upcoming SKP releases',
                     isZh ? '专属 VIP 极速处理通道' : 'Dedicated VIP processing queue',
-                    isZh ? '团队/工作室长期最省钱方案' : 'Pays for itself in 2.5 months',
+                    isZh ? '设计工作室与高频团队年度最省钱' : 'Pays for itself in 2.5 months',
                   ].map((item) => (
                     <li key={item} className="flex items-start gap-2">
                       <Check
@@ -593,10 +598,10 @@ export default function MarketingSections({
               </div>
               <button
                 type="button"
-                onClick={() => onCheckout('lifetime')}
+                onClick={() => onCheckout('yearly')}
                 className="mt-7 h-11 w-full cursor-pointer rounded-xl bg-cta text-xs font-bold text-cta-foreground shadow-md shadow-cta/25 transition-all hover:-translate-y-0.5 hover:bg-cta-hover sm:text-sm"
               >
-                {isZh ? '买断终身会员 ($24.90)' : 'Get Lifetime ($24.90)'}
+                {isZh ? '开通 Pro 年卡 ($24.90/年)' : 'Get Annual Pro ($24.90/yr)'}
               </button>
             </div>
           </div>

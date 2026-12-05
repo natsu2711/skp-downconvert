@@ -112,8 +112,8 @@ export default function AuthModal({ open, onClose }: AuthModalProps) {
             Sign in to SKP Downconvert
           </h2>
           <p className="mt-1 text-xs leading-5 text-muted-foreground">
-            Sync your 5-Pack credits, Lifetime Unlimited pass, and recent SketchUp
-            conversions across devices.
+            Sign in free to download converted SKP models, claim 1 free conversion
+            daily (up to 20 MB), and sync your 5-Pack, Monthly, or Annual Pro pass.
           </p>
         </div>
 
