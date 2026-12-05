@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Mail, CheckCircle2, AlertCircle, Sparkles } from 'lucide-react';
 import { getSupabaseBrowser, isSupabaseConfigured } from '../lib/supabase';
 import { trackEvent } from '../lib/analytics';
@@ -15,6 +15,15 @@ export default function AuthModal({ open, onClose }: AuthModalProps) {
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [open, onClose]);
 
   if (!open) return null;
 
@@ -73,7 +82,10 @@ export default function AuthModal({ open, onClose }: AuthModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="auth-modal-title"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm"
       onClick={onClose}
     >
       <div
@@ -84,41 +96,46 @@ export default function AuthModal({ open, onClose }: AuthModalProps) {
           type="button"
           onClick={onClose}
           aria-label="Close sign in dialog"
-          className="absolute right-4 top-4 rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className="absolute right-4 top-4 flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
-          <X className="h-4 w-4" />
+          <X className="h-4 w-4" aria-hidden="true" />
         </button>
 
         <div className="mb-5">
-          <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-            <Sparkles className="h-5 w-5" />
+          <div className="mb-3 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm shadow-primary/25">
+            <Sparkles className="h-5 w-5" aria-hidden="true" />
           </div>
-          <h2 className="text-xl font-bold tracking-tight text-foreground">
+          <h2
+            id="auth-modal-title"
+            className="font-heading text-xl font-bold tracking-tight text-foreground"
+          >
             Sign in to SKP Downconvert
           </h2>
           <p className="mt-1 text-xs leading-5 text-muted-foreground">
-            Sync your 5-Pack credits, Lifetime Unlimited pass, and recent SketchUp conversions
-            across devices.
+            Sync your 5-Pack credits, Lifetime Unlimited pass, and recent SketchUp
+            conversions across devices.
           </p>
         </div>
 
         {!configured && (
           <div className="mb-4 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs leading-5 text-amber-800 dark:text-amber-300">
             <strong>Setup required:</strong> Add{' '}
-            <code className="font-mono">NEXT_PUBLIC_SUPABASE_URL</code> and{' '}
-            <code className="font-mono">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> in{' '}
-            <code className="font-mono">.env.local</code> (or Vercel Environment Variables)
-            to activate real sign-in.
+            <code className="font-mono-tech">NEXT_PUBLIC_SUPABASE_URL</code> and{' '}
+            <code className="font-mono-tech">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> in{' '}
+            <code className="font-mono-tech">.env.local</code> to activate real sign-in.
           </div>
         )}
 
         {sent ? (
-          <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-center">
-            <CheckCircle2 className="mx-auto mb-2 h-8 w-8 text-emerald-600 dark:text-emerald-400" />
-            <p className="text-sm font-semibold text-foreground">Check your inbox</p>
+          <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-5 text-center">
+            <CheckCircle2
+              className="mx-auto mb-2 h-8 w-8 text-emerald-600 dark:text-emerald-400"
+              aria-hidden="true"
+            />
+            <p className="text-sm font-bold text-foreground">Check your inbox</p>
             <p className="mt-1 text-xs text-muted-foreground">
               We sent a one-click sign-in link to{' '}
-              <span className="font-medium text-foreground">{email}</span>.
+              <span className="font-semibold text-foreground">{email}</span>.
             </p>
             <button
               type="button"
@@ -127,7 +144,7 @@ export default function AuthModal({ open, onClose }: AuthModalProps) {
                 setEmail('');
                 onClose();
               }}
-              className="mt-4 inline-flex h-9 items-center justify-center rounded-lg border border-border bg-card px-4 text-xs font-semibold text-foreground hover:bg-muted"
+              className="mt-4 inline-flex h-10 cursor-pointer items-center justify-center rounded-xl border border-border bg-card px-5 text-xs font-bold text-foreground hover:bg-muted"
             >
               Done
             </button>
@@ -138,7 +155,7 @@ export default function AuthModal({ open, onClose }: AuthModalProps) {
               type="button"
               disabled={loading || !configured}
               onClick={handleGoogleSignIn}
-              className="flex h-11 w-full items-center justify-center gap-2.5 rounded-lg border border-border bg-background text-sm font-semibold text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex h-11 w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl border border-border bg-background text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:bg-muted/70 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
                 <path
@@ -163,7 +180,7 @@ export default function AuthModal({ open, onClose }: AuthModalProps) {
 
             <div className="relative flex items-center py-1">
               <div className="flex-grow border-t border-border" />
-              <span className="mx-3 shrink-0 text-[11px] uppercase tracking-wider text-muted-foreground">
+              <span className="mx-3 shrink-0 font-mono-tech text-[11px] uppercase tracking-wider text-muted-foreground">
                 or passwordless email
               </span>
               <div className="flex-grow border-t border-border" />
@@ -173,20 +190,23 @@ export default function AuthModal({ open, onClose }: AuthModalProps) {
               <div>
                 <label
                   htmlFor="signin-email"
-                  className="mb-1.5 block text-xs font-medium text-foreground"
+                  className="mb-1.5 block text-xs font-semibold text-foreground"
                 >
                   Work or personal email
                 </label>
                 <div className="relative">
-                  <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Mail
+                    className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                    aria-hidden="true"
+                  />
                   <input
                     id="signin-email"
                     type="email"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="designer@studio.com"
-                    className="h-11 w-full rounded-lg border border-input bg-background pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    placeholder="architect@studio.com"
+                    className="h-11 w-full rounded-xl border border-input bg-background pl-9 pr-3 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
                   />
                 </div>
               </div>
@@ -194,15 +214,18 @@ export default function AuthModal({ open, onClose }: AuthModalProps) {
               <button
                 type="submit"
                 disabled={loading || !configured}
-                className="inline-flex h-11 w-full items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-xl bg-cta px-4 text-sm font-bold text-cta-foreground shadow-sm shadow-cta/20 transition-colors hover:bg-cta-hover disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {loading ? 'Sending magic link...' : 'Email me a sign-in link'}
               </button>
             </form>
 
             {error && (
-              <div className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
-                <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive"
+              >
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{error}</span>
               </div>
             )}

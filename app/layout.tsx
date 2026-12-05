@@ -1,7 +1,29 @@
 import type { Metadata } from 'next';
+import { Outfit, Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 import AnalyticsScripts from '../components/AnalyticsScripts';
 import { buildHrefLangAlternates } from '../lib/i18n';
+
+const outfit = Outfit({
+  subsets: ['latin'],
+  weight: ['500', '600', '700', '800'],
+  variable: '--font-heading',
+  display: 'swap',
+});
+
+const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-body',
+  display: 'swap',
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-mono',
+  display: 'swap',
+});
 
 const baseUrl =
   process.env.NEXT_PUBLIC_BASE_URL || 'https://skp-downconvert.vercel.app';
@@ -9,16 +31,17 @@ const baseUrl =
 export const metadata: Metadata = {
   metadataBase: new URL(baseUrl),
   title: 'SketchUp Version Converter Online | Downconvert .SKP Files (2026 to 2017)',
-  description: 'Free online tool to downconvert SketchUp (.skp) files from newer versions (2026, 2025, 2024) to legacy versions (2017-2023). Instant, secure, no SketchUp Pro required.',
+  description:
+    'Online CAD utility to downconvert SketchUp (.skp) files from newer versions (2026, 2025, 2024) to legacy versions (2017-2023). Instant, lossless, no SketchUp Pro required.',
   keywords: [
     'convert sketchup to older version',
     'sketchup version converter',
     'downconvert sketchup',
     'open sketchup 2026 in sketchup 2020',
     'convert skp to 2017 online',
-    'sketchup back save tool'
+    'sketchup back save tool',
   ],
-  authors: [{ name: 'SKP Downconvert Team' }],
+  authors: [{ name: 'SKP Downconvert Studio' }],
   verification: {
     google: 'd8c0ebacb32ca2f5',
   },
@@ -28,7 +51,8 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: 'SketchUp Version Converter Online | Downconvert .SKP Files',
-    description: 'Instantly convert newer SketchUp (.skp) files (2026-2024) to legacy versions (2017-2023) online without installing desktop software.',
+    description:
+      'Instantly convert newer SketchUp (.skp) files (2026-2024) to legacy versions (2017-2023) online without installing desktop software.',
     url: baseUrl,
     siteName: 'SKP Downconvert',
     type: 'website',
@@ -36,9 +60,24 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'SketchUp Version Converter Online',
-    description: 'Instant online .skp file downconverter. Convert 2026/2025/2024 models to 2017-2023.',
+    description:
+      'Instant online .skp file downconverter. Convert 2026/2025/2024 models to 2017-2023.',
   },
 };
+
+const themeInitScript = `
+(function() {
+  try {
+    var saved = localStorage.getItem('skp-theme');
+    var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    if (saved === 'dark' || (!saved && prefersDark)) {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  } catch (e) {}
+})();
+`;
 
 export default function RootLayout({
   children,
@@ -46,9 +85,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={`${outfit.variable} ${plusJakarta.variable} ${jetbrainsMono.variable}`}
+    >
       <head>
         <link rel="icon" href="/favicon.ico" sizes="any" />
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -83,7 +127,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="bg-background text-foreground antialiased selection:bg-primary selection:text-primary-foreground">
+      <body className="bg-background text-foreground antialiased selection:bg-primary/20 selection:text-primary">
         {children}
         <AnalyticsScripts />
       </body>

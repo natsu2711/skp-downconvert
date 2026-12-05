@@ -4,45 +4,70 @@
 
 :root {
   color-scheme: light;
-  --background: #f6f5f3;
-  --foreground: #25252d;
+  /* Architectural Drafting Paper & CAD Blueprint Palette (ui-ux-pro-max) */
+  --background: #f4f7fb;
+  --surface-elevated: #ffffff;
+  --foreground: #0f172a;
   --card: #ffffff;
-  --card-foreground: #25252d;
-  --primary: #7053d6;
+  --card-foreground: #0f172a;
+
+  /* Blueprint Cobalt Primary + Safety Orange High-Contrast CTA */
+  --primary: #1d4ed8;
+  --primary-hover: #1e40af;
   --primary-foreground: #ffffff;
-  --secondary: #292832;
-  --secondary-foreground: #ffffff;
-  --muted: #eeedeb;
-  --muted-foreground: #77757f;
-  --accent: #eeebf8;
-  --accent-foreground: #6247c4;
-  --destructive: #cc4545;
+  --cta: #ea580c;
+  --cta-hover: #c2410c;
+  --cta-foreground: #ffffff;
+
+  --secondary: #0f172a;
+  --secondary-foreground: #f8fafc;
+  --muted: #e8eef7;
+  --muted-foreground: #475569;
+  --accent: #dbeafe;
+  --accent-foreground: #1e40af;
+
+  --success: #059669;
+  --warning: #d97706;
+  --destructive: #dc2626;
   --destructive-foreground: #ffffff;
-  --border: #e3e1e6;
-  --input: #dedce2;
-  --ring: #927adf;
-  --radius: 0.75rem;
+
+  --border: #d8e2ef;
+  --input: #cbd5e1;
+  --ring: #2563eb;
+  --radius: 0.875rem;
 }
 
 .dark {
   color-scheme: dark;
-  --background: #17171c;
-  --foreground: #eeedf2;
-  --card: #202026;
-  --card-foreground: #eeedf2;
-  --primary: #ae98ff;
-  --primary-foreground: #211b33;
-  --secondary: #eeedf2;
-  --secondary-foreground: #25252d;
-  --muted: #292930;
-  --muted-foreground: #a5a3af;
-  --accent: #322b43;
-  --accent-foreground: #c5b4ff;
-  --destructive: #e76a6a;
+  /* Midnight Blueprint CAD Console */
+  --background: #080d19;
+  --surface-elevated: #111a2e;
+  --foreground: #f1f5f9;
+  --card: #0f172a;
+  --card-foreground: #f1f5f9;
+
+  --primary: #3b82f6;
+  --primary-hover: #60a5fa;
+  --primary-foreground: #ffffff;
+  --cta: #f97316;
+  --cta-hover: #fb923c;
+  --cta-foreground: #090d16;
+
+  --secondary: #e2e8f0;
+  --secondary-foreground: #0f172a;
+  --muted: #182338;
+  --muted-foreground: #94a3b8;
+  --accent: #172554;
+  --accent-foreground: #93c5fd;
+
+  --success: #10b981;
+  --warning: #f59e0b;
+  --destructive: #ef4444;
   --destructive-foreground: #ffffff;
-  --border: #34333d;
-  --input: #3e3c48;
-  --ring: #ae98ff;
+
+  --border: #1e2d47;
+  --input: #2a3b59;
+  --ring: #60a5fa;
 }
 
 html {
@@ -52,7 +77,65 @@ html {
 body {
   background-color: var(--background);
   color: var(--foreground);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", "PingFang SC", "Hiragino Sans GB", sans-serif;
-  min-height: 100vh;
+  font-family: var(--font-body), -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+  min-height: 100dvh;
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  overflow-x: hidden;
+}
+
+h1, h2, h3, h4, .font-heading {
+  font-family: var(--font-heading), var(--font-body), sans-serif;
+}
+
+.font-mono-tech {
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Architectural CAD Blueprint Grid Texture */
+.bg-blueprint-grid {
+  background-image:
+    linear-gradient(to right, rgba(29, 78, 216, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(29, 78, 216, 0.055) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+.dark .bg-blueprint-grid {
+  background-image:
+    linear-gradient(to right, rgba(59, 130, 246, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(59, 130, 246, 0.08) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+/* Elevated Studio Card Shadow */
+.cad-card {
+  background-color: var(--card);
+  border: 1px solid var(--border);
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 12px 32px -12px rgba(29, 78, 216, 0.12);
+}
+
+.dark .cad-card {
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.05) inset,
+    0 20px 44px -18px rgba(0, 0, 0, 0.65);
+}
+
+/* Focus ring accessibility standard (ui-ux-pro-max Priority 1) */
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* Respect reduced motion preference */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

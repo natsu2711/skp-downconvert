@@ -19,16 +19,28 @@ module.exports = {
       },
     },
     extend: {
+      fontFamily: {
+        heading: ['var(--font-heading)', 'sans-serif'],
+        sans: ['var(--font-body)', 'sans-serif'],
+        mono: ['var(--font-mono)', 'monospace'],
+      },
       colors: {
         background: 'var(--background)',
         foreground: 'var(--foreground)',
+        'surface-elevated': 'var(--surface-elevated)',
         card: {
           DEFAULT: 'var(--card)',
           foreground: 'var(--card-foreground)',
         },
         primary: {
           DEFAULT: 'var(--primary)',
+          hover: 'var(--primary-hover)',
           foreground: 'var(--primary-foreground)',
+        },
+        cta: {
+          DEFAULT: 'var(--cta)',
+          hover: 'var(--cta-hover)',
+          foreground: 'var(--cta-foreground)',
         },
         secondary: {
           DEFAULT: 'var(--secondary)',
