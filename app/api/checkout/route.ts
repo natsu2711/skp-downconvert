@@ -8,27 +8,35 @@ export async function POST(req: NextRequest) {
 
     const priceMap: Record<
       string,
-      { price: number; credits: number; name: string }
+      { price: number; credits: number; name: string; desc: string }
     > = {
-      single: { price: 3.9, credits: 1, name: 'Single File Conversion Pass' },
       pack5: {
-        price: 9.9,
+        price: 4.9,
         credits: 5,
-        name: 'Project 5-File Conversion Pack',
+        name: 'SKP 5-File Credit Pack (Never Expires)',
+        desc: '5 SketchUp conversions up to 200 MB each · Credits never expire',
+      },
+      monthly: {
+        price: 9.9,
+        credits: 0,
+        name: 'SKP Pro Monthly Pass (30 Days Unlimited)',
+        desc: 'Unlimited SketchUp conversions for 30 days · Up to 200 MB · Priority queue',
       },
       lifetime: {
         price: 24.9,
         credits: 0,
-        name: 'Studio Lifetime Unlimited Pass',
+        name: 'SKP Studio Lifetime Unlimited Pass',
+        desc: 'Unlimited SketchUp conversions forever · All future releases · VIP queue',
       },
     };
 
-    const selected = priceMap[plan] || priceMap.single;
+    const resolvedPlan = priceMap[plan] ? plan : 'pack5';
+    const selected = priceMap[resolvedPlan];
     const stripeKey = process.env.STRIPE_SECRET_KEY;
 
     if (!stripeKey) {
       return NextResponse.json({
-        url: `/?status=paid&plan=${plan}&fileId=${fileId || 'demo'}`,
+        url: `/?status=paid&plan=${resolvedPlan}&fileId=${fileId || 'demo'}`,
         demoMode: true,
         message: 'Stripe key not configured. Using development simulator.',
       });
@@ -43,7 +51,7 @@ export async function POST(req: NextRequest) {
             currency: 'usd',
             product_data: {
               name: selected.name,
-              description: 'Instant SketchUp File Downconvert Service',
+              description: selected.desc,
             },
             unit_amount: Math.round(selected.price * 100),
           },
@@ -51,11 +59,11 @@ export async function POST(req: NextRequest) {
         },
       ],
       mode: 'payment',
-      success_url: `${req.nextUrl.origin}/?status=success&session_id={CHECKOUT_SESSION_ID}&fileId=${fileId || ''}&plan=${plan}`,
+      success_url: `${req.nextUrl.origin}/?status=success&session_id={CHECKOUT_SESSION_ID}&fileId=${fileId || ''}&plan=${resolvedPlan}`,
       cancel_url: `${req.nextUrl.origin}/?status=cancelled`,
       metadata: {
         fileId: fileId || '',
-        plan,
+        plan: resolvedPlan,
         credits: String(selected.credits),
         userId: user?.id || '',
       },

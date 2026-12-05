@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
   // Ensure profile exists even for users created before trigger setup
   let { data: profile } = await admin
     .from('profiles')
-    .select('id, email, plan, credits, created_at')
+    .select('id, email, plan, plan_expires_at, credits, created_at')
     .eq('id', user.id)
     .maybeSingle();
 
@@ -34,7 +34,7 @@ export async function GET(req: NextRequest) {
         { id: user.id, email: user.email || '', plan: 'free', credits: 0 },
         { onConflict: 'id' }
       )
-      .select('id, email, plan, credits, created_at')
+      .select('id, email, plan, plan_expires_at, credits, created_at')
       .single();
     profile = inserted;
   }

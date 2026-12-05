@@ -7,6 +7,7 @@ type FunnelEvent =
   | 'skp_convert_success'
   | 'skp_convert_error'
   | 'skp_checkout_click'
+  | 'skp_free_daily_download'
   | 'skp_credit_unlock'
   | 'skp_download_click'
   | 'auth_modal_open'

@@ -29,7 +29,11 @@ interface NavbarProps {
   darkMode: boolean;
   onToggleTheme: () => void;
   userEmail: string | null;
-  userProfile: { plan: 'free' | 'pack5' | 'lifetime'; credits: number } | null;
+  userProfile: {
+    plan: 'free' | 'pack5' | 'monthly' | 'lifetime';
+    planExpiresAt?: string | null;
+    credits: number;
+  } | null;
   isAdmin: boolean;
   onOpenAuth: () => void;
   onSignOut: () => void;
@@ -151,6 +155,8 @@ export default function Navbar({
                 <Coins className="h-3.5 w-3.5" aria-hidden="true" />
                 {userProfile?.plan === 'lifetime'
                   ? 'Lifetime ∞'
+                  : userProfile?.plan === 'monthly'
+                  ? 'Pro Monthly ∞'
                   : `${userProfile?.credits ?? 0} credits`}
               </span>
               {isAdmin && (
@@ -260,6 +266,8 @@ export default function Navbar({
                 <span className="font-mono-tech">
                   {userProfile.plan === 'lifetime'
                     ? 'Lifetime ∞'
+                    : userProfile.plan === 'monthly'
+                    ? 'Pro Monthly ∞'
                     : `${userProfile.credits} credits`}
                 </span>
               </div>

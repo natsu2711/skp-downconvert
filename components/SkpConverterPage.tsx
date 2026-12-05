@@ -1,15 +1,16 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { ChevronRight, Check } from 'lucide-react';
 import AuthModal from './AuthModal';
 import Navbar from './Navbar';
-import ConverterWorkspace from './ConverterWorkspace';
+import ConverterWorkspace, { QuotaState } from './ConverterWorkspace';
 import MarketingSections from './MarketingSections';
 import Footer from './Footer';
 import { getSupabaseBrowser } from '../lib/supabase';
 import { trackEvent } from '../lib/analytics';
+import { getDeviceFingerprint } from '../lib/fingerprint';
 import { DICTIONARY, Locale } from '../lib/i18n';
 
 export interface SkpConverterPageProps {
@@ -24,6 +25,18 @@ export interface SkpConverterPageProps {
 const DIRECT_ORACLE_BACKEND =
   process.env.NEXT_PUBLIC_CONVERTER_BACKEND_URL ||
   'https://euros-cannon-identifier-fun.trycloudflare.com';
+
+const DEFAULT_QUOTA: QuotaState = {
+  authenticated: false,
+  plan: 'free',
+  credits: 0,
+  isUnlimited: false,
+  dailyLimit: 1,
+  usedToday: 0,
+  dailyRemaining: 1,
+  freeMaxMb: 10,
+  paidMaxMb: 200,
+};
 
 async function safeParseJson(res: Response) {
   const text = await res.text();
@@ -71,6 +84,10 @@ export default function SkpConverterPage({
 }: SkpConverterPageProps) {
   const t = DICTIONARY[locale] || DICTIONARY.en;
   const [darkMode, setDarkMode] = useState(false);
+  const [deviceFp, setDeviceFp] = useState<string>('');
+  const [quota, setQuota] = useState<QuotaState>(DEFAULT_QUOTA);
+  const [claimingFree, setClaimingFree] = useState(false);
+
   const [file, setFile] = useState<File | null>(null);
   const [isDemoMode, setIsDemoMode] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
@@ -87,18 +104,39 @@ export default function SkpConverterPage({
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [userProfile, setUserProfile] = useState<{
-    plan: 'free' | 'pack5' | 'lifetime';
+    plan: 'free' | 'pack5' | 'monthly' | 'lifetime';
+    planExpiresAt?: string | null;
     credits: number;
   } | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [unlockingCredit, setUnlockingCredit] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const refreshQuota = useCallback(async (token: string | null, fp: string) => {
+    try {
+      const headers: HeadersInit = {};
+      if (token) headers.Authorization = `Bearer ${token}`;
+      const res = await fetch(`/api/quota?fp=${encodeURIComponent(fp)}`, {
+        headers,
+        cache: 'no-store',
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      setQuota(data);
+    } catch {
+      // ignore transient network errors
+    }
+  }, []);
+
   useEffect(() => {
     if (typeof document !== 'undefined') {
       setDarkMode(document.documentElement.classList.contains('dark'));
     }
-  }, []);
+    getDeviceFingerprint().then((fp) => {
+      setDeviceFp(fp);
+      refreshQuota(null, fp);
+    });
+  }, [refreshQuota]);
 
   const loadUserProfile = async (token: string) => {
     try {
@@ -110,6 +148,7 @@ export default function SkpConverterPage({
       if (data.profile) {
         setUserProfile({
           plan: data.profile.plan || 'free',
+          planExpiresAt: data.profile.plan_expires_at || null,
           credits: data.profile.credits || 0,
         });
       }
@@ -151,6 +190,12 @@ export default function SkpConverterPage({
       listener.subscription.unsubscribe();
     };
   }, []);
+
+  useEffect(() => {
+    if (deviceFp) {
+      refreshQuota(accessToken, deviceFp);
+    }
+  }, [accessToken, deviceFp, refreshQuota]);
 
   const handleSignOut = async () => {
     const supabase = getSupabaseBrowser();
@@ -239,10 +284,8 @@ export default function SkpConverterPage({
     });
 
     try {
-      // Inspect locally in browser first (instant, zero upload delay, works up to 200 MB!)
       const localInfo = await inspectSkpLocally(selectedFile);
 
-      // For files <= 4 MB, also cross-verify with /api/inspect; larger files use instant client inspection
       if (selectedFile.size <= 4 * 1024 * 1024) {
         try {
           const formData = new FormData();
@@ -258,7 +301,7 @@ export default function SkpConverterPage({
             return;
           }
         } catch {
-          // fall back to instant local header inspection
+          // fall back to instant local inspection
         }
       }
 
@@ -288,13 +331,13 @@ export default function SkpConverterPage({
     setConverting(true);
     setProgress(18);
     setError(null);
+    setPaidStatus(null);
     trackEvent('skp_convert_start', { target_version: targetVersion });
 
     const interval = setInterval(() => {
       setProgress((prev) => (prev < 90 ? prev + 16 : prev));
     }, 200);
 
-    // Interactive sample sandbox path
     if (isDemoMode && !file) {
       setTimeout(() => {
         clearInterval(interval);
@@ -308,15 +351,13 @@ export default function SkpConverterPage({
           downloadUrl: '#',
         });
         setConverting(false);
-      }, 1150);
+      }, 1100);
       return;
     }
 
     try {
       let data: any;
 
-      // Vercel Serverless Functions cap request body at ~4.5 MB:
-      // route large models (> 4 MB) directly to Oracle Cloud ARM64 engine (supports up to 200 MB)
       if (file!.size > 4 * 1024 * 1024) {
         const directResp = await fetch(
           `${DIRECT_ORACLE_BACKEND}/api/convert?target=${encodeURIComponent(
@@ -387,6 +428,50 @@ export default function SkpConverterPage({
     }
   };
 
+  const handleClaimFreeDownload = async () => {
+    if (!convertedResult || claimingFree) return;
+    setClaimingFree(true);
+    setError(null);
+    try {
+      const fp = deviceFp || (await getDeviceFingerprint());
+      const headers: HeadersInit = { 'Content-Type': 'application/json' };
+      if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+
+      const sizeMb = file
+        ? Number((file.size / (1024 * 1024)).toFixed(2))
+        : Number(convertedResult.fileSizeMb || 0);
+
+      const res = await fetch('/api/quota', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ fp, fileSizeMb: sizeMb }),
+      });
+      const data = await safeParseJson(res);
+      if (!res.ok || !data.allowed) {
+        await refreshQuota(accessToken, fp);
+        throw new Error(data.error || 'Daily free quota unavailable.');
+      }
+
+      setPaidStatus('free_daily');
+      trackEvent('skp_free_daily_download', { file_size_mb: sizeMb });
+      await refreshQuota(accessToken, fp);
+
+      // Immediately trigger browser file download
+      if (convertedResult.downloadUrl && convertedResult.downloadUrl !== '#') {
+        const a = document.createElement('a');
+        a.href = convertedResult.downloadUrl;
+        a.download = convertedResult.filename || 'converted.skp';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }
+    } catch (err: any) {
+      setError(err.message || 'Unable to claim free daily download.');
+    } finally {
+      setClaimingFree(false);
+    }
+  };
+
   const handleUseCredit = async () => {
     if (!accessToken) {
       setAuthModalOpen(true);
@@ -399,18 +484,20 @@ export default function SkpConverterPage({
         method: 'POST',
         headers: { Authorization: `Bearer ${accessToken}` },
       });
-      const data = await res.json();
+      const data = await safeParseJson(res);
       if (!res.ok || !data.allowed) {
         throw new Error(data.error || 'No credits remaining.');
       }
       setUserProfile({
         plan: data.plan || userProfile?.plan || 'free',
+        planExpiresAt: userProfile?.planExpiresAt || null,
         credits: data.remainingCredits ?? 0,
       });
       setPaidStatus('credit');
       trackEvent('skp_credit_unlock', {
         plan: data.plan || 'pack5',
       });
+      if (deviceFp) refreshQuota(accessToken, deviceFp);
     } catch (err: any) {
       setError(err.message || 'Unable to unlock with credits.');
     } finally {
@@ -436,7 +523,7 @@ export default function SkpConverterPage({
           fileId: convertedResult?.fileId,
         }),
       });
-      const data = await res.json();
+      const data = await safeParseJson(res);
       if (data.url) {
         window.location.href = data.url;
       } else {
@@ -464,7 +551,6 @@ export default function SkpConverterPage({
 
   return (
     <div className="flex min-h-dvh flex-col bg-background text-foreground">
-      {/* Skip Link for Keyboard Accessibility */}
       <a
         href="#version-converter"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-white"
@@ -485,9 +571,7 @@ export default function SkpConverterPage({
       />
 
       <main className="flex-1 overflow-x-hidden">
-        {/* Hero-First Studio Banner + Embedded CAD Workspace */}
         <section className="relative overflow-hidden border-b border-border/80 bg-blueprint-grid pb-14 pt-8 md:pb-20 md:pt-11">
-          {/* Vivid Architectural Studio Ambient Glows (Cobalt + Safety Orange) */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -top-28 left-1/4 h-72 w-[520px] -translate-x-1/2 rounded-full bg-primary/15 blur-[110px]"
@@ -527,7 +611,6 @@ export default function SkpConverterPage({
                 {customSubtitle || t.subtitle}
               </p>
 
-              {/* Compact Trust Proof Strip */}
               <ul className="mt-4 flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs font-semibold text-muted-foreground">
                 {[t.trust1, t.trust2, t.trust3].map((item) => (
                   <li key={item} className="flex items-center gap-1.5">
@@ -540,9 +623,10 @@ export default function SkpConverterPage({
               </ul>
             </div>
 
-            {/* Hero-Integrated Dual-Pane CAD Workspace */}
             <ConverterWorkspace
+              locale={locale}
               t={t}
+              quota={quota}
               file={file}
               isDemoMode={isDemoMode}
               isDragging={isDragging}
@@ -557,6 +641,7 @@ export default function SkpConverterPage({
               error={error}
               checkoutLoading={checkoutLoading}
               paidStatus={paidStatus}
+              claimingFree={claimingFree}
               userProfile={userProfile}
               unlockingCredit={unlockingCredit}
               fileInputRef={fileInputRef}
@@ -564,14 +649,21 @@ export default function SkpConverterPage({
               onDrop={handleDrop}
               onLoadSample={handleLoadSample}
               onConvert={handleConvert}
+              onClaimFreeDownload={handleClaimFreeDownload}
               onUseCredit={handleUseCredit}
               onCheckout={handleCheckout}
+              onOpenAuth={() => setAuthModalOpen(true)}
               onReset={resetWorkspace}
             />
           </div>
         </section>
 
-        <MarketingSections t={t} onCheckout={handleCheckout} />
+        <MarketingSections
+          locale={locale}
+          t={t}
+          onCheckout={handleCheckout}
+          onOpenAuth={() => setAuthModalOpen(true)}
+        />
       </main>
 
       <Footer locale={locale} />

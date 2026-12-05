@@ -30,6 +30,10 @@ CLEANUP_INTERVAL_SECONDS = 300        # Sweep every 5 minutes
 SERVER_STARTED_AT = time.time()
 PUBLIC_APP_URL = os.environ.get("PUBLIC_APP_URL", "https://skp-downconvert.vercel.app")
 
+# Per-IP concurrency guard (max 1 concurrent conversion per IP)
+ACTIVE_IPS_LOCK = threading.Lock()
+ACTIVE_CONVERT_IPS = set()
+
 
 def cleanup_expired_files_loop():
     """Continuously purge expired .skp files older than FILE_TTL_SECONDS."""
@@ -120,13 +124,17 @@ class ProductionSKPHandler(BaseHTTPRequestHandler):
         # 1. Health check
         if parsed.path == "/health":
             active_files = sum(1 for p in STORAGE_DIR.iterdir() if p.is_file())
+            with ACTIVE_IPS_LOCK:
+                active_jobs = len(ACTIVE_CONVERT_IPS)
             self._send_json({
                 "status": "healthy",
                 "service": "SKP Downconverter Core",
-                "version": "2.1.0",
+                "version": "2.2.0",
                 "mode": "threaded_concurrent",
                 "engine": "lossless_zip_binary_dsp",
                 "ttl_seconds": FILE_TTL_SECONDS,
+                "max_concurrency_per_ip": 1,
+                "active_conversions": active_jobs,
                 "active_temp_files": active_files,
                 "uptime_seconds": int(time.time() - SERVER_STARTED_AT),
             })
@@ -203,38 +211,58 @@ class ProductionSKPHandler(BaseHTTPRequestHandler):
                     temp_path.unlink()
             return
 
-        # 2. Convert endpoint
+        # 2. Convert endpoint (enforces max 1 concurrent conversion per client IP)
         if parsed.path in ["/convert", "/api/convert"]:
-            query = parse_qs(parsed.query)
-            target_year = query.get("target", ["2020"])[0]
-
-            task_id = str(uuid.uuid4())[:8]
-            in_file = STORAGE_DIR / f"model_{task_id}_in.skp"
-            out_filename = f"model_downconverted_v{target_year}_{task_id}.skp"
-            out_file = STORAGE_DIR / out_filename
-
-            ok, err = self._read_body_to_file(in_file)
-            if not ok:
-                if in_file.exists():
-                    in_file.unlink()
-                self._send_json({"error": err[0]}, status=err[1])
-                return
+            client_ip = (
+                self.headers.get("CF-Connecting-IP")
+                or (self.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
+                or self.client_address[0]
+            )
+            with ACTIVE_IPS_LOCK:
+                if client_ip in ACTIVE_CONVERT_IPS:
+                    self._send_json(
+                        {
+                            "error": "A conversion from your IP is already in progress. Please wait a few seconds before starting another task."
+                        },
+                        status=429,
+                    )
+                    return
+                ACTIVE_CONVERT_IPS.add(client_ip)
 
             try:
-                res = convert_skp(str(in_file), str(out_file), target_year)
-            finally:
-                if in_file.exists():
-                    in_file.unlink()
+                query = parse_qs(parsed.query)
+                target_year = query.get("target", ["2020"])[0]
 
-            if res.get("success"):
-                self._send_json({
-                    "success": True,
-                    "task_id": task_id,
-                    "download_url": f"/download/{out_filename}",
-                    "details": res
-                })
-            else:
-                self._send_json({"error": res.get("error", "Conversion failed")}, status=500)
+                task_id = str(uuid.uuid4())[:8]
+                in_file = STORAGE_DIR / f"model_{task_id}_in.skp"
+                out_filename = f"model_downconverted_v{target_year}_{task_id}.skp"
+                out_file = STORAGE_DIR / out_filename
+
+                ok, err = self._read_body_to_file(in_file)
+                if not ok:
+                    if in_file.exists():
+                        in_file.unlink()
+                    self._send_json({"error": err[0]}, status=err[1])
+                    return
+
+                try:
+                    res = convert_skp(str(in_file), str(out_file), target_year)
+                finally:
+                    if in_file.exists():
+                        in_file.unlink()
+
+                if res.get("success"):
+                    self._send_json({
+                        "success": True,
+                        "task_id": task_id,
+                        "download_url": f"/download/{out_filename}",
+                        "details": res
+                    })
+                else:
+                    self._send_json({"error": res.get("error", "Conversion failed")}, status=500)
+            finally:
+                with ACTIVE_IPS_LOCK:
+                    ACTIVE_CONVERT_IPS.discard(client_ip)
             return
 
         self._send_json({"error": "Endpoint not found"}, status=404)

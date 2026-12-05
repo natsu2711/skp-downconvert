@@ -108,13 +108,19 @@ export default function RootLayout({
               offers: [
                 {
                   '@type': 'Offer',
-                  name: 'Single Conversion Pass',
-                  price: '3.90',
+                  name: 'Daily Free Tier (1/day, up to 20 MB)',
+                  price: '0.00',
                   priceCurrency: 'USD',
                 },
                 {
                   '@type': 'Offer',
-                  name: 'Project 5-Pack',
+                  name: '5-File Credit Pack (Never Expires)',
+                  price: '4.90',
+                  priceCurrency: 'USD',
+                },
+                {
+                  '@type': 'Offer',
+                  name: 'Monthly Pro Unlimited (30 Days)',
                   price: '9.90',
                   priceCurrency: 'USD',
                 },

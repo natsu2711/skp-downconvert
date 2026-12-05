@@ -15,9 +15,26 @@ import {
   Cpu,
   Layers,
   Trash2,
+  Gauge,
+  Crown,
+  UserPlus,
 } from 'lucide-react';
-import { LocaleCopy } from '../lib/i18n';
+import { Locale, LocaleCopy } from '../lib/i18n';
 import { trackEvent } from '../lib/analytics';
+
+export interface QuotaState {
+  authenticated: boolean;
+  plan: 'free' | 'pack5' | 'monthly' | 'lifetime';
+  planExpiresAt?: string | null;
+  credits: number;
+  isUnlimited: boolean;
+  dailyLimit: number;
+  usedToday: number;
+  dailyRemaining: number;
+  freeMaxMb: number;
+  paidMaxMb: number;
+  resetDateUtc?: string;
+}
 
 export const TARGET_VERSIONS = [
   { value: '2020', label: 'SketchUp 2020 (Most Compatible Legacy)' },
@@ -42,7 +59,9 @@ const QUICK_TARGETS = [
 ];
 
 interface ConverterWorkspaceProps {
+  locale: Locale;
   t: LocaleCopy;
+  quota: QuotaState;
   file: File | null;
   isDemoMode: boolean;
   isDragging: boolean;
@@ -57,15 +76,22 @@ interface ConverterWorkspaceProps {
   error: string | null;
   checkoutLoading: string | null;
   paidStatus: string | null;
-  userProfile: { plan: 'free' | 'pack5' | 'lifetime'; credits: number } | null;
+  claimingFree: boolean;
+  userProfile: {
+    plan: 'free' | 'pack5' | 'monthly' | 'lifetime';
+    planExpiresAt?: string | null;
+    credits: number;
+  } | null;
   unlockingCredit: boolean;
   fileInputRef: React.RefObject<HTMLInputElement>;
   onFileSelect: (file: File) => void;
   onDrop: (e: React.DragEvent) => void;
   onLoadSample: () => void;
   onConvert: (e: React.FormEvent) => void;
+  onClaimFreeDownload: () => void;
   onUseCredit: () => void;
   onCheckout: (plan: string) => void;
+  onOpenAuth: () => void;
   onReset: () => void;
 }
 
@@ -75,7 +101,9 @@ function formatFileSize(bytes: number) {
 }
 
 export default function ConverterWorkspace({
+  locale,
   t,
+  quota,
   file,
   isDemoMode,
   isDragging,
@@ -90,6 +118,7 @@ export default function ConverterWorkspace({
   error,
   checkoutLoading,
   paidStatus,
+  claimingFree,
   userProfile,
   unlockingCredit,
   fileInputRef,
@@ -97,11 +126,15 @@ export default function ConverterWorkspace({
   onDrop,
   onLoadSample,
   onConvert,
+  onClaimFreeDownload,
   onUseCredit,
   onCheckout,
+  onOpenAuth,
   onReset,
 }: ConverterWorkspaceProps) {
-  const sourceLabel = inspectData?.detectedYear || (isDemoMode ? 'SketchUp 2026' : 'SKP 2024–2026');
+  const isZh = locale === 'zh';
+  const sourceLabel =
+    inspectData?.detectedYear || (isDemoMode ? 'SketchUp 2026' : 'SKP 2024–2026');
   const activeStage = !converting
     ? convertedResult
       ? 3
@@ -113,6 +146,19 @@ export default function ConverterWorkspace({
     : 3;
 
   const isLegacyTarget = Number(targetVersion) <= 2020;
+
+  // Determine exact eligibility for current file / converted model
+  const activeFileSizeMb = file
+    ? Number((file.size / (1024 * 1024)).toFixed(2))
+    : Number(convertedResult?.fileSizeMb || 0);
+  const exceedsFreeSize =
+    !quota.isUnlimited && activeFileSizeMb > quota.freeMaxMb;
+  const guestCanUnlockBySignIn =
+    !quota.authenticated && activeFileSizeMb > 10 && activeFileSizeMb <= 20;
+  const canUseFreeDaily =
+    !quota.isUnlimited && quota.dailyRemaining > 0 && !exceedsFreeSize;
+  const isUnlocked =
+    Boolean(paidStatus) || isDemoMode || quota.isUnlimited;
 
   return (
     <form
@@ -159,6 +205,77 @@ export default function ConverterWorkspace({
         </div>
       </div>
 
+      {/* Live Daily Free Quota & Plan Status Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-border bg-muted/45 px-5 py-2.5 text-xs sm:px-6">
+        {quota.isUnlimited ? (
+          <div className="flex items-center gap-2 font-semibold text-emerald-700 dark:text-emerald-400">
+            <Crown className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>
+              {quota.plan === 'lifetime'
+                ? isZh
+                  ? '终身会员已激活：无限次转换 · 单文件最高 200 MB · VIP 通道'
+                  : 'Studio Lifetime Active: Unlimited conversions · Up to 200 MB · VIP Priority'
+                : isZh
+                ? '月卡 Pro 已激活：30 天内无限次转换 · 单文件最高 200 MB'
+                : 'Pro Monthly Active: Unlimited conversions · Up to 200 MB · Priority Queue'}
+            </span>
+          </div>
+        ) : quota.dailyRemaining > 0 ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/12 px-2.5 py-0.5 font-mono-tech text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
+              <Gauge className="h-3.5 w-3.5" aria-hidden="true" />
+              {isZh
+                ? `今日免费额度：${quota.dailyRemaining} / ${quota.dailyLimit} 次剩余`
+                : `Daily Free Quota: ${quota.dailyRemaining} / ${quota.dailyLimit} left`}
+            </span>
+            <span className="font-medium text-muted-foreground">
+              {quota.authenticated
+                ? isZh
+                  ? `登录账号专享单文件 ≤ ${quota.freeMaxMb} MB（UTC 0点重置）`
+                  : `Signed-in limit: up to ${quota.freeMaxMb} MB · Resets 00:00 UTC`
+                : isZh
+                ? `访客单文件上限 ${quota.freeMaxMb} MB · 免费登录立即翻倍至 20 MB`
+                : `Guest limit: up to ${quota.freeMaxMb} MB · Sign in free to double to 20 MB`}
+            </span>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/35 bg-amber-500/12 px-2.5 py-0.5 font-mono-tech text-[11px] font-bold text-amber-700 dark:text-amber-300">
+              <Gauge className="h-3.5 w-3.5" aria-hidden="true" />
+              {isZh
+                ? `今日免费额度已用完（0 / ${quota.dailyLimit}）`
+                : `Daily Free Quota Used (0 / ${quota.dailyLimit})`}
+            </span>
+            <span className="font-medium text-muted-foreground">
+              {isZh
+                ? '升级 $4.90 5次包（永不过期）或 $9.90 月卡解锁无限次 + 200 MB'
+                : 'Upgrade to 5-Pack ($4.90, never expires) or Monthly Unlimited ($9.90) for 200 MB'}
+            </span>
+          </div>
+        )}
+
+        <div className="flex items-center gap-2">
+          {!quota.authenticated && !quota.isUnlimited && (
+            <button
+              type="button"
+              onClick={onOpenAuth}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-primary/30 bg-card px-2.5 py-1 text-[11px] font-bold text-primary transition-colors hover:bg-primary hover:text-white"
+            >
+              <UserPlus className="h-3 w-3" aria-hidden="true" />
+              {isZh ? '登录解锁 20MB 免费额度' : 'Sign in for 20 MB free'}
+            </button>
+          )}
+          {!quota.isUnlimited && (
+            <a
+              href="#pricing"
+              className="font-mono-tech text-[11px] font-bold text-cta underline underline-offset-4 hover:opacity-80"
+            >
+              {isZh ? '查看次卡 / 月卡 / 终身 →' : '5-Pack · Monthly · Lifetime →'}
+            </a>
+          )}
+        </div>
+      </div>
+
       {/* Main Split CAD Grid */}
       <div className="grid lg:grid-cols-[1.15fr_1fr]">
         {/* LEFT PANE: Dropzone + Live Binary Header Telemetry */}
@@ -199,7 +316,7 @@ export default function ConverterWorkspace({
             }}
             onDragLeave={() => setIsDragging(false)}
             onDrop={onDrop}
-            className={`group relative flex min-h-[218px] cursor-pointer flex-col items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed p-6 text-center transition-all duration-200 ${
+            className={`group relative flex min-h-[214px] cursor-pointer flex-col items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed p-6 text-center transition-all duration-200 ${
               isDragging
                 ? 'border-cta bg-cta/[0.06] ring-4 ring-cta/15'
                 : file || isDemoMode
@@ -207,7 +324,6 @@ export default function ConverterWorkspace({
                 : 'border-border bg-blueprint-grid hover:border-primary/70 hover:bg-primary/[0.03]'
             }`}
           >
-            {/* Architectural Corner Crosshairs */}
             <span className="pointer-events-none absolute left-3 top-3 h-3 w-3 border-l-2 border-t-2 border-primary/40" />
             <span className="pointer-events-none absolute right-3 top-3 h-3 w-3 border-r-2 border-t-2 border-primary/40" />
             <span className="pointer-events-none absolute bottom-3 left-3 h-3 w-3 border-b-2 border-l-2 border-primary/40" />
@@ -254,10 +370,9 @@ export default function ConverterWorkspace({
                 : t.dropHint}
             </p>
 
-            {/* Supported Format Chips */}
             {!file && !isDemoMode && (
               <div className="mt-4 flex flex-wrap items-center justify-center gap-1.5">
-                {['SKP 2026', 'SKP 2025', 'SKP 2024', 'SKP 2023', '2021+ ZIP'].map(
+                {['1 Free / Day', 'SKP 2026', 'SKP 2025', 'SKP 2024', 'Up to 200 MB'].map(
                   (badge) => (
                     <span
                       key={badge}
@@ -299,12 +414,19 @@ export default function ConverterWorkspace({
               </div>
               <div className="rounded-xl border border-border/70 bg-card px-3 py-2.5">
                 <dt className="text-[11px] text-muted-foreground">{t.fileSizeLabel}</dt>
-                <dd className="mt-0.5 font-mono-tech font-semibold text-foreground">
-                  {inspectData
-                    ? `${inspectData.sizeMb} MB`
-                    : file
-                    ? formatFileSize(file.size)
-                    : '—'}
+                <dd className="mt-0.5 flex items-center justify-between font-mono-tech font-semibold text-foreground">
+                  <span>
+                    {inspectData
+                      ? `${inspectData.sizeMb} MB`
+                      : file
+                      ? formatFileSize(file.size)
+                      : '—'}
+                  </span>
+                  {file && exceedsFreeSize && (
+                    <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
+                      Pro Size
+                    </span>
+                  )}
                 </dd>
               </div>
               <div className="rounded-xl border border-primary/25 bg-accent/50 px-3 py-2.5 sm:col-span-2">
@@ -331,7 +453,7 @@ export default function ConverterWorkspace({
           </div>
         </section>
 
-        {/* RIGHT PANE: Target Schema Controls, Pipeline & Checkout */}
+        {/* RIGHT PANE: Target Schema Controls, Pipeline & Smart Unlock */}
         <section className="flex min-w-0 flex-col p-5 sm:p-6">
           <div className="mb-3.5 flex items-center justify-between">
             <h3 className="flex items-center gap-2 font-mono-tech text-xs font-bold uppercase tracking-wider text-muted-foreground">
@@ -420,7 +542,7 @@ export default function ConverterWorkspace({
             ))}
           </select>
 
-          {/* High-Contrast Safety Orange Primary Action CTA */}
+          {/* Primary Action CTA */}
           <button
             type="submit"
             disabled={(!file && !isDemoMode) || converting}
@@ -497,7 +619,7 @@ export default function ConverterWorkspace({
             </div>
           )}
 
-          {/* Output / Checkout Panel */}
+          {/* Smart Output / Free Quota Claim / Upgrade Panel */}
           <div className="mt-4 flex flex-1 flex-col rounded-2xl border border-border bg-muted/30 p-4">
             {!convertedResult ? (
               <div className="flex min-h-[152px] flex-1 flex-col items-center justify-center px-3 text-center">
@@ -508,7 +630,9 @@ export default function ConverterWorkspace({
                   {t.resultEmptyTitle}
                 </p>
                 <p className="mt-1 max-w-xs text-xs leading-5 text-muted-foreground">
-                  {t.pricingNotice}
+                  {isZh
+                    ? `每天免费 1 次（登录上限 20 MB / 访客 10 MB）；超额或 200 MB 大模型可按需选择 $4.90 五次包、$9.90 月卡或 $24.90 终身卡。`
+                    : `1 free download per day (up to ${quota.freeMaxMb} MB). Need more files or models up to 200 MB? Unlock with 5-Pack ($4.90), Monthly ($9.90), or Lifetime ($24.90).`}
                 </p>
               </div>
             ) : (
@@ -533,13 +657,19 @@ export default function ConverterWorkspace({
                   </span>
                 </div>
 
-                {paidStatus || isDemoMode ? (
+                {isUnlocked ? (
                   <div className="space-y-2.5">
                     <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3 py-2 text-xs font-medium text-emerald-700 dark:text-emerald-400">
                       {isDemoMode
-                        ? 'Sample conversion complete! Upload your own .skp file above to convert real studio models.'
+                        ? 'Sample conversion complete! Upload your own .skp file above to use your daily free conversion.'
+                        : paidStatus === 'free_daily'
+                        ? isZh
+                          ? '已使用今日免费额度解锁，立即下载您的低版本模型！'
+                          : 'Unlocked with your 1/day free allowance! Ready for direct download.'
                         : paidStatus === 'credit'
-                        ? 'Unlocked with your account balance! Ready to download.'
+                        ? 'Unlocked with your account credit! Ready to download.'
+                        : quota.isUnlimited
+                        ? 'Unlimited Pro access active — instant direct download ready.'
                         : 'Payment confirmed! Your converted model is unlocked.'}
                     </div>
                     {isDemoMode ? (
@@ -565,45 +695,80 @@ export default function ConverterWorkspace({
                       </a>
                     )}
                   </div>
-                ) : (
-                  <div className="space-y-2">
-                    {userProfile &&
-                      (userProfile.plan === 'lifetime' ||
-                        userProfile.credits > 0) && (
-                        <button
-                          type="button"
-                          disabled={unlockingCredit}
-                          onClick={onUseCredit}
-                          className="flex min-h-[44px] w-full cursor-pointer items-center justify-between rounded-xl bg-emerald-600 px-3.5 py-2.5 text-xs font-bold text-white transition-opacity hover:opacity-95 disabled:opacity-60"
-                        >
-                          <span>
-                            {unlockingCredit
-                              ? 'Unlocking...'
-                              : userProfile.plan === 'lifetime'
-                              ? 'Unlock with Studio Lifetime Pass'
-                              : `Use 1 Credit & Unlock (${userProfile.credits} left)`}
-                          </span>
-                          <span className="rounded-md bg-black/20 px-2 py-0.5 font-mono-tech">
-                            FREE
-                          </span>
-                        </button>
-                      )}
-
+                ) : canUseFreeDaily ? (
+                  <div className="space-y-2.5">
+                    <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3 py-2 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                      {isZh
+                        ? `模型体积 ${convertedResult.fileSizeMb} MB 符合免费标准（≤ ${quota.freeMaxMb} MB），可直接消耗今日免费次数下载！`
+                        : `Model (${convertedResult.fileSizeMb} MB) qualifies for your daily free download (≤ ${quota.freeMaxMb} MB)!`}
+                    </div>
                     <button
                       type="button"
-                      disabled={!!checkoutLoading}
-                      onClick={() => onCheckout('single')}
-                      className="flex min-h-[44px] w-full cursor-pointer items-center justify-between rounded-xl bg-cta px-3.5 py-2.5 text-xs font-bold text-cta-foreground shadow-sm transition-colors hover:bg-cta-hover disabled:opacity-60"
+                      disabled={claimingFree}
+                      onClick={onClaimFreeDownload}
+                      className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-bold text-white shadow-md shadow-emerald-600/25 transition-all hover:-translate-y-0.5 hover:bg-emerald-500 disabled:opacity-60"
                     >
+                      <Download className="h-4 w-4" aria-hidden="true" />
                       <span>
-                        {checkoutLoading === 'single'
-                          ? 'Redirecting to checkout...'
-                          : 'Instant Single Download Pass'}
-                      </span>
-                      <span className="rounded-md bg-black/20 px-2 py-0.5 font-mono-tech">
-                        $3.90
+                        {claimingFree
+                          ? 'Unlocking free download...'
+                          : isZh
+                          ? `免费下载（消耗今日 1/1 额度）`
+                          : `Free Daily Download (Use 1 / ${quota.dailyLimit})`}
                       </span>
                     </button>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {/* Clear Trigger Reason Banner */}
+                    <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-800 dark:text-amber-300">
+                      {exceedsFreeSize
+                        ? guestCanUnlockBySignIn
+                          ? isZh
+                            ? `当前文件 ${convertedResult.fileSizeMb} MB 超出访客 10 MB 免费上限。免费登录即可提升至 20 MB 免费下载，或直接升级支持 200 MB。`
+                            : `File (${convertedResult.fileSizeMb} MB) exceeds the 10 MB guest free limit. Sign in free for 20 MB daily limit, or upgrade for 200 MB.`
+                          : isZh
+                          ? `当前商业级模型 ${convertedResult.fileSizeMb} MB 超过免费档 ${quota.freeMaxMb} MB 上限，升级任意付费档立即解锁最高 200 MB。`
+                          : `Commercial-size model (${convertedResult.fileSizeMb} MB) exceeds the ${quota.freeMaxMb} MB free limit. Upgrade below to unlock up to 200 MB.`
+                        : isZh
+                        ? '今日免费额度（1/1）已用完，UTC 0点重置。升级次卡、月卡或终身会员立即下载。'
+                        : 'Today’s 1 free download has been used (resets 00:00 UTC). Choose a plan below for instant unlock.'}
+                    </div>
+
+                    {guestCanUnlockBySignIn && (
+                      <button
+                        type="button"
+                        onClick={onOpenAuth}
+                        className="flex min-h-[44px] w-full cursor-pointer items-center justify-between rounded-xl bg-primary px-3.5 py-2.5 text-xs font-bold text-white transition-opacity hover:opacity-95"
+                      >
+                        <span>
+                          {isZh
+                            ? '免费登录，立即升级 20 MB 每日免费额度'
+                            : 'Sign In Free to Unlock 20 MB Daily Limit'}
+                        </span>
+                        <span className="rounded-md bg-black/20 px-2 py-0.5 font-mono-tech">
+                          $0
+                        </span>
+                      </button>
+                    )}
+
+                    {userProfile && userProfile.credits > 0 && (
+                      <button
+                        type="button"
+                        disabled={unlockingCredit}
+                        onClick={onUseCredit}
+                        className="flex min-h-[44px] w-full cursor-pointer items-center justify-between rounded-xl bg-emerald-600 px-3.5 py-2.5 text-xs font-bold text-white transition-opacity hover:opacity-95 disabled:opacity-60"
+                      >
+                        <span>
+                          {unlockingCredit
+                            ? 'Unlocking...'
+                            : `Use 1 Credit & Unlock (${userProfile.credits} left)`}
+                        </span>
+                        <span className="rounded-md bg-black/20 px-2 py-0.5 font-mono-tech">
+                          1 CREDIT
+                        </span>
+                      </button>
+                    )}
 
                     <button
                       type="button"
@@ -614,10 +779,30 @@ export default function ConverterWorkspace({
                       <span>
                         {checkoutLoading === 'pack5'
                           ? 'Redirecting...'
-                          : 'Project 5-File Pack (Save 50%)'}
+                          : isZh
+                          ? '5 次按量次卡（永不过期 · 200 MB）'
+                          : '5-File Credit Pack (Never Expires · 200 MB)'}
                       </span>
                       <span className="rounded-md bg-primary px-2 py-0.5 font-mono-tech text-primary-foreground">
-                        $9.90
+                        $4.90
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={!!checkoutLoading}
+                      onClick={() => onCheckout('monthly')}
+                      className="flex min-h-[44px] w-full cursor-pointer items-center justify-between rounded-xl border border-border bg-card px-3.5 py-2.5 text-xs font-bold text-foreground transition-colors hover:border-primary/40 hover:bg-muted/60 disabled:opacity-60"
+                    >
+                      <span>
+                        {checkoutLoading === 'monthly'
+                          ? 'Redirecting...'
+                          : isZh
+                          ? 'Pro 月卡（30 天无限次 · 优先队列）'
+                          : 'Monthly Pro Pass (30 Days Unlimited)'}
+                      </span>
+                      <span className="font-mono-tech font-bold text-primary">
+                        $9.90/mo
                       </span>
                     </button>
 
@@ -625,10 +810,18 @@ export default function ConverterWorkspace({
                       type="button"
                       disabled={!!checkoutLoading}
                       onClick={() => onCheckout('lifetime')}
-                      className="flex min-h-[44px] w-full cursor-pointer items-center justify-between rounded-xl border border-border bg-card px-3.5 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-muted/70 disabled:opacity-60"
+                      className="flex min-h-[44px] w-full cursor-pointer items-center justify-between rounded-xl bg-cta px-3.5 py-2.5 text-xs font-bold text-cta-foreground shadow-sm transition-colors hover:bg-cta-hover disabled:opacity-60"
                     >
-                      <span>Studio Lifetime Unlimited</span>
-                      <span className="font-mono-tech font-bold">$24.90</span>
+                      <span>
+                        {checkoutLoading === 'lifetime'
+                          ? 'Redirecting...'
+                          : isZh
+                          ? '工作室终身买断（永久无限次 · 最超值）'
+                          : 'Studio Lifetime Unlimited (Best Value)'}
+                      </span>
+                      <span className="rounded-md bg-black/20 px-2 py-0.5 font-mono-tech">
+                        $24.90
+                      </span>
                     </button>
                   </div>
                 )}

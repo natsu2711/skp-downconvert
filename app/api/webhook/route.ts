@@ -4,6 +4,7 @@ import { getSupabaseAdmin } from '../../../lib/supabase';
 const PLAN_CREDITS: Record<string, number> = {
   single: 1,
   pack5: 5,
+  monthly: 0,
   lifetime: 0,
 };
 
