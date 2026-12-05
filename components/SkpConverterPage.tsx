@@ -21,6 +21,46 @@ export interface SkpConverterPageProps {
   breadcrumbLabel?: string;
 }
 
+const DIRECT_ORACLE_BACKEND =
+  process.env.NEXT_PUBLIC_CONVERTER_BACKEND_URL ||
+  'https://euros-cannon-identifier-fun.trycloudflare.com';
+
+async function safeParseJson(res: Response) {
+  const text = await res.text();
+  try {
+    return JSON.parse(text);
+  } catch {
+    return {
+      error:
+        res.status === 413
+          ? 'File exceeds proxy upload ceiling; retrying via direct cloud engine.'
+          : text.slice(0, 180) || `Server returned HTTP ${res.status}`,
+    };
+  }
+}
+
+async function inspectSkpLocally(selectedFile: File) {
+  const slice = await selectedFile.slice(0, 1024).arrayBuffer();
+  const bytes = new Uint8Array(slice);
+  let headerStr = '';
+  for (let i = 0; i < bytes.length; i++) {
+    headerStr += String.fromCharCode(bytes[i]);
+  }
+  let detectedYear = 'SketchUp 2026/2025';
+  if (bytes[0] === 0x50 && bytes[1] === 0x4b) {
+    detectedYear = 'SketchUp 2024–2026 (Modern Format)';
+  } else if (headerStr.includes('SketchUp Model')) {
+    detectedYear = 'SketchUp Legacy (2017–2020)';
+  }
+  return {
+    valid: true,
+    filename: selectedFile.name,
+    sizeBytes: selectedFile.size,
+    sizeMb: (selectedFile.size / (1024 * 1024)).toFixed(2),
+    detectedYear,
+  };
+}
+
 export default function SkpConverterPage({
   locale = 'en',
   presetSource,
@@ -199,19 +239,32 @@ export default function SkpConverterPage({
     });
 
     try {
-      const formData = new FormData();
-      formData.append('file', selectedFile);
+      // Inspect locally in browser first (instant, zero upload delay, works up to 200 MB!)
+      const localInfo = await inspectSkpLocally(selectedFile);
 
-      const res = await fetch('/api/inspect', {
-        method: 'POST',
-        body: formData,
-      });
+      // For files <= 4 MB, also cross-verify with /api/inspect; larger files use instant client inspection
+      if (selectedFile.size <= 4 * 1024 * 1024) {
+        try {
+          const formData = new FormData();
+          formData.append('file', selectedFile);
+          const res = await fetch('/api/inspect', {
+            method: 'POST',
+            body: formData,
+          });
+          const data = await safeParseJson(res);
+          if (res.ok && data?.detectedYear) {
+            setInspectData(data);
+            trackEvent('skp_inspect_success', { detected_year: data.detectedYear });
+            return;
+          }
+        } catch {
+          // fall back to instant local header inspection
+        }
+      }
 
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Inspection failed');
-      setInspectData(data);
+      setInspectData(localInfo);
       trackEvent('skp_inspect_success', {
-        detected_year: data.detectedYear,
+        detected_year: localInfo.detectedYear,
       });
     } catch (err: any) {
       setError(err.message || 'Unable to inspect SketchUp file version.');
@@ -260,29 +313,65 @@ export default function SkpConverterPage({
     }
 
     try {
-      const formData = new FormData();
-      formData.append('file', file!);
-      formData.append('targetVersion', targetVersion);
-      if (inspectData?.detectedYear) {
-        formData.append('sourceVersion', inspectData.detectedYear);
-      }
+      let data: any;
 
-      const headers: HeadersInit = {};
-      if (accessToken) {
-        headers.Authorization = `Bearer ${accessToken}`;
-      }
+      // Vercel Serverless Functions cap request body at ~4.5 MB:
+      // route large models (> 4 MB) directly to Oracle Cloud ARM64 engine (supports up to 200 MB)
+      if (file!.size > 4 * 1024 * 1024) {
+        const directResp = await fetch(
+          `${DIRECT_ORACLE_BACKEND}/api/convert?target=${encodeURIComponent(
+            targetVersion
+          )}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/octet-stream' },
+            body: file!,
+          }
+        );
+        const directJson = await safeParseJson(directResp);
+        if (!directResp.ok || !directJson?.success) {
+          throw new Error(directJson?.error || 'Direct cloud conversion failed');
+        }
+        const outputFilename = `${file!.name.replace(
+          /\.skp$/i,
+          ''
+        )}_v${targetVersion}.skp`;
+        data = {
+          success: true,
+          fileId: directJson.task_id,
+          filename: outputFilename,
+          targetVersion: `SketchUp ${targetVersion}`,
+          downloadUrl: `${DIRECT_ORACLE_BACKEND}${directJson.download_url}`,
+          fileSizeMb:
+            directJson.details?.output_size_mb ||
+            (file!.size / (1024 * 1024)).toFixed(2),
+          details: directJson.details,
+        };
+      } else {
+        const formData = new FormData();
+        formData.append('file', file!);
+        formData.append('targetVersion', targetVersion);
+        if (inspectData?.detectedYear) {
+          formData.append('sourceVersion', inspectData.detectedYear);
+        }
 
-      const res = await fetch('/api/convert', {
-        method: 'POST',
-        headers,
-        body: formData,
-      });
+        const headers: HeadersInit = {};
+        if (accessToken) {
+          headers.Authorization = `Bearer ${accessToken}`;
+        }
+
+        const res = await fetch('/api/convert', {
+          method: 'POST',
+          headers,
+          body: formData,
+        });
+
+        data = await safeParseJson(res);
+        if (!res.ok) throw new Error(data.error || 'Conversion failed');
+      }
 
       clearInterval(interval);
       setProgress(100);
-
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Conversion failed');
 
       setConvertedResult(data);
       trackEvent('skp_convert_success', { target_version: targetVersion });

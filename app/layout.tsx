@@ -54,6 +54,24 @@ const themeInitScript = `
       document.documentElement.classList.remove('dark');
     }
   } catch (e) {}
+
+  // Protect React DOM reconciliation from browser auto-translate (<font> node wrapping, react#11538)
+  if (typeof Node === 'function' && Node.prototype) {
+    var origRemoveChild = Node.prototype.removeChild;
+    Node.prototype.removeChild = function(child) {
+      if (child && child.parentNode !== this) {
+        return child;
+      }
+      return origRemoveChild.apply(this, arguments);
+    };
+    var origInsertBefore = Node.prototype.insertBefore;
+    Node.prototype.insertBefore = function(newNode, referenceNode) {
+      if (referenceNode && referenceNode.parentNode !== this) {
+        return newNode;
+      }
+      return origInsertBefore.apply(this, arguments);
+    };
+  }
 })();
 `;
 
