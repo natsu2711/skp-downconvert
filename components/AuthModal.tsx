@@ -42,7 +42,7 @@ export default function AuthModal({ open, onClose }: AuthModalProps) {
     const { error: authErr } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: `${window.location.origin}/`,
+        redirectTo: `${window.location.href}`,
       },
     });
 
@@ -67,7 +67,7 @@ export default function AuthModal({ open, onClose }: AuthModalProps) {
     const { error: authErr } = await supabase.auth.signInWithOtp({
       email: email.trim(),
       options: {
-        emailRedirectTo: `${window.location.origin}/`,
+        emailRedirectTo: `${window.location.href}`,
       },
     });
 
@@ -109,11 +109,11 @@ export default function AuthModal({ open, onClose }: AuthModalProps) {
             id="auth-modal-title"
             className="font-heading text-xl font-bold tracking-tight text-foreground"
           >
-            Sign in to SKP Downconvert
+            Sign in to Aoidos
           </h2>
           <p className="mt-1 text-xs leading-5 text-muted-foreground">
-            Sign in free to download converted SKP models, claim 1 free conversion
-            daily (up to 20 MB), and sync your 5-Pack, Monthly, or Annual Pro pass.
+            One free account across all Aoidos tools — claim 1 free conversion or
+            audio export daily (up to 20 MB), and sync your credits &amp; Pro pass.
           </p>
         </div>
 

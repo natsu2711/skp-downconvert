@@ -2,19 +2,13 @@
 
 import React from 'react';
 import Link from 'next/link';
-import {
-  ALL_LOCALES,
-  LOCALE_META,
-  Locale,
-  getLocalePath,
-} from '../lib/i18n';
+import { Locale } from '../lib/i18n';
 import { BrandCubeMark } from './Navbar';
 
-export default function Footer({ locale = 'en' }: { locale?: Locale }) {
+export default function Footer({ locale: _locale = 'en' }: { locale?: Locale }) {
   return (
     <footer className="border-t border-border bg-card py-12 text-xs text-muted-foreground">
       <div className="container space-y-8">
-        {/* Multi-Tool & Resource Directory (Internal PageRank Hub) */}
         <div className="grid gap-8 border-b border-border/70 pb-8 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-3">
             <Link href="/" className="inline-flex items-center gap-2.5">
@@ -31,13 +25,13 @@ export default function Footer({ locale = 'en' }: { locale?: Locale }) {
               </div>
             </Link>
             <p className="leading-6 text-muted-foreground">
-              Fast, private browser utilities for 3D architects, engineers, and audio creators. All uploaded files are auto-purged within 60 minutes.
+              Fast, private browser utilities for 3D architects, engineers, and audio creators. One free account syncs daily quotas across all Aoidos tools.
             </p>
           </div>
 
           <div>
             <h3 className="font-mono-tech text-[11px] font-bold uppercase tracking-wider text-foreground">
-              Online Tools
+              Utilities
             </h3>
             <ul className="mt-3 space-y-2">
               <li>
@@ -70,12 +64,12 @@ export default function Footer({ locale = 'en' }: { locale?: Locale }) {
 
           <div>
             <h3 className="font-mono-tech text-[11px] font-bold uppercase tracking-wider text-foreground">
-              Guides &amp; Fixes
+              Guides &amp; Reference
             </h3>
             <ul className="mt-3 space-y-2">
               <li>
                 <Link href="/guides" className="hover:text-primary">
-                  All SketchUp Guides
+                  All Troubleshooting Guides
                 </Link>
               </li>
               <li>
@@ -96,14 +90,6 @@ export default function Footer({ locale = 'en' }: { locale?: Locale }) {
               </li>
               <li>
                 <Link
-                  href="/guides/sketchup-save-as-older-version-missing-fix"
-                  className="hover:text-primary"
-                >
-                  Save As Older Version Missing
-                </Link>
-              </li>
-              <li>
-                <Link
                   href="/guides/sketchup-version-history-and-file-format-guide"
                   className="hover:text-primary"
                 >
@@ -115,7 +101,7 @@ export default function Footer({ locale = 'en' }: { locale?: Locale }) {
 
           <div>
             <h3 className="font-mono-tech text-[11px] font-bold uppercase tracking-wider text-foreground">
-              Trust &amp; Legal
+              Company &amp; Legal
             </h3>
             <ul className="mt-3 space-y-2">
               <li>
@@ -145,26 +131,6 @@ export default function Footer({ locale = 'en' }: { locale?: Locale }) {
               </li>
             </ul>
           </div>
-        </div>
-
-        {/* Crawl-friendly language directory */}
-        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 border-b border-border/70 pb-6 sm:justify-start">
-          <span className="font-mono-tech text-[11px] font-bold uppercase tracking-wider text-foreground">
-            SKP Converter Languages
-          </span>
-          {ALL_LOCALES.map((loc) => (
-            <Link
-              key={loc}
-              href={getLocalePath(loc)}
-              className={`rounded-md px-2 py-1 transition-colors hover:bg-muted hover:text-primary ${
-                loc === locale
-                  ? 'bg-accent font-bold text-accent-foreground'
-                  : 'font-medium'
-              }`}
-            >
-              {LOCALE_META[loc].nativeName}
-            </Link>
-          ))}
         </div>
 
         <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
