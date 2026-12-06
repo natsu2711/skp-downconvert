@@ -1,14 +1,36 @@
-# SKP Downconvert
+# Aoidos (aoidos.org)
 
-> SKP Downconvert is an online conversion utility specifically engineered for architects, 3D modelers, and interior designers who need to convert newer SketchUp (.skp) files (versions 2026, 2025, 2024) to legacy formats (versions 2017, 2018, 2019, 2020, 2021, 2022, 2023).
+> Aoidos is a fast, privacy-first online file and audio utility studio engineered for architects, 3D designers, podcasters, and creators. All browser tools run on global edge infrastructure with dedicated cloud processing engines and automatic 60-minute ephemeral file purging.
 
-## Key Capabilities
-- **Bypasses Trimble's Limitation**: Starting in SketchUp 2024, the native desktop software removed the "Save As older version" option. This tool allows back-saving online without SketchUp Pro.
-- **Full Fidelity**: Preserves all geometry, materials, tags, layers, dynamic components, and scenes.
-- **Fast & Private**: Processes files within 3 seconds; all files are wiped automatically after 60 minutes.
-- **Pricing**: $3.90 for a single conversion, $9.90 for a 5-file pack, and $24.90 for studio lifetime unlimited.
+## Core Online Utilities
 
-## Canonical URLs
-- Home: https://skpdownconvert.com
-- Downconvert 2026 to 2020: https://skpdownconvert.com/convert/sketchup-2026-to-2020
-- Downconvert 2025 to 2017: https://skpdownconvert.com/convert/sketchup-2025-to-2017
+### 1. SketchUp Version Converter (SKP Downconvert)
+- URL: https://aoidos.org/skp-converter
+- Purpose: Convert newer SketchUp (.skp) models (2026, 2025, 2024, 2023, 2022, 2021) to legacy SketchUp versions (2020, 2019, 2018, 2017 Make, SketchUp 8) online without SketchUp Pro or Windows-only plugins.
+- Key Problem Solved: Trimble removed desktop "Save As older version" in SketchUp 2024–2026, and Eneroth Open Newer Version does not run on macOS.
+- Fidelity: Preserves geometry, groups, nested components, UV textures, materials, scenes, and tags/layers.
+- Pricing: Free daily tier (1 conversion/day up to 20 MB with free sign-in), $4.90 5-File Pack (up to 200 MB, never expires), $9.90 Monthly Pro (30 days unlimited), $24.90 Annual Pro (365 days unlimited).
+
+### 2. Free SKP File Version Checker (Zero Upload, Client-Side)
+- URL: https://aoidos.org/tools/sketchup-version-checker
+- Purpose: Inspect any .skp binary header locally in your browser in milliseconds (no upload, no login) to identify container type (Versionless ZIP 2021–2026 vs Legacy Binary ≤2020) and exact compatibility.
+
+### 3. VocalSplit AI — Online Vocal Remover & Audio Stem Separator
+- URL: https://aoidos.org/vocal-remover
+- Purpose: Separate vocals, spoken dialogue, and background music from MP3, WAV, MP4, or MOV files using live Web Audio DSP previewing and Meta Demucs v4 neural isolation.
+- Key Use Cases: Podcast background noise cleanup, interview dialogue isolation for Whisper/Premiere, DJ acapella extraction, and karaoke backing tracks.
+
+## Popular Direct Conversion Pages
+- Convert SketchUp 2026 to 2020: https://aoidos.org/convert/sketchup-2026-to-2020
+- Convert SketchUp 2026 to 2017 Make: https://aoidos.org/convert/sketchup-2026-to-2017
+- Convert SketchUp 2025 to 2020: https://aoidos.org/convert/sketchup-2025-to-2020
+- Convert SketchUp 2025 to 2017 Make: https://aoidos.org/convert/sketchup-2025-to-2017
+- Convert SketchUp 2024 to 2020: https://aoidos.org/convert/sketchup-2024-to-2020
+- Convert SketchUp 2024 to 2017 Make: https://aoidos.org/convert/sketchup-2024-to-2017
+
+## Troubleshooting Guides
+- Fix "This file was created in a newer version of SketchUp": https://aoidos.org/guides/fix-file-created-in-newer-version-of-sketchup
+- Eneroth Open Newer Version Mac Alternative: https://aoidos.org/guides/eneroth-open-newer-version-mac-alternative
+- SketchUp "Save As Older Version" Missing Fix: https://aoidos.org/guides/sketchup-save-as-older-version-missing-fix
+- Open SketchUp 2026 in SketchUp Make 2017: https://aoidos.org/guides/open-sketchup-2026-in-sketchup-make-2017
+- SketchUp Version History & Format Chart (2013–2026): https://aoidos.org/guides/sketchup-version-history-and-file-format-guide

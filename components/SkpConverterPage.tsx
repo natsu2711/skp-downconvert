@@ -12,6 +12,7 @@ import { getSupabaseBrowser } from '../lib/supabase';
 import { trackEvent } from '../lib/analytics';
 import { getDeviceFingerprint } from '../lib/fingerprint';
 import { DICTIONARY, Locale } from '../lib/i18n';
+import { SkpPairConfig } from '../lib/skp-pairs';
 
 export interface SkpConverterPageProps {
   locale?: Locale;
@@ -20,6 +21,7 @@ export interface SkpConverterPageProps {
   customH1?: string;
   customSubtitle?: string;
   breadcrumbLabel?: string;
+  pairConfig?: SkpPairConfig;
 }
 
 const DIRECT_ORACLE_BACKEND =
@@ -82,6 +84,7 @@ export default function SkpConverterPage({
   customH1,
   customSubtitle,
   breadcrumbLabel,
+  pairConfig,
 }: SkpConverterPageProps) {
   const t = DICTIONARY[locale] || DICTIONARY.en;
   const [darkMode, setDarkMode] = useState(false);
@@ -407,6 +410,14 @@ export default function SkpConverterPage({
         if (inspectData?.detectedYear) {
           formData.append('sourceVersion', inspectData.detectedYear);
         }
+        if (typeof window !== 'undefined') {
+          formData.append('landingPath', window.location.pathname);
+          if (document.referrer) {
+            formData.append('referrer', document.referrer.slice(0, 300));
+          }
+          const utm = new URLSearchParams(window.location.search).get('utm_source');
+          if (utm) formData.append('utmSource', utm.slice(0, 100));
+        }
 
         const headers: HeadersInit = {};
         if (accessToken) {
@@ -609,7 +620,11 @@ export default function SkpConverterPage({
                   className="mb-3 flex items-center justify-center gap-1.5 text-xs font-medium text-muted-foreground"
                 >
                   <Link href="/" className="transition-colors hover:text-primary">
-                    SKP Downconvert
+                    Aoidos
+                  </Link>
+                  <ChevronRight className="h-3.5 w-3.5 opacity-60" aria-hidden="true" />
+                  <Link href="/skp-converter" className="transition-colors hover:text-primary">
+                    SKP Converter
                   </Link>
                   <ChevronRight className="h-3.5 w-3.5 opacity-60" aria-hidden="true" />
                   <span className="font-semibold text-foreground">{breadcrumbLabel}</span>
@@ -681,6 +696,7 @@ export default function SkpConverterPage({
         <MarketingSections
           locale={locale}
           t={t}
+          pairConfig={pairConfig}
           onCheckout={handleCheckout}
           onOpenAuth={() => setAuthModalOpen(true)}
         />

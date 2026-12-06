@@ -1,9 +1,7 @@
 import { MetadataRoute } from 'next';
+import { SITE_URL } from '../lib/site';
 
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl =
-    process.env.NEXT_PUBLIC_BASE_URL || 'https://skp-downconvert.vercel.app';
-
   return {
     rules: [
       {
@@ -37,6 +35,6 @@ export default function robots(): MetadataRoute.Robots {
         disallow: ['/admin', '/api/'],
       },
     ],
-    sitemap: `${baseUrl}/sitemap.xml`,
+    sitemap: `${SITE_URL}/sitemap.xml`,
   };
 }

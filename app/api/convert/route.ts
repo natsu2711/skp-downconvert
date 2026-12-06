@@ -16,11 +16,14 @@ async function logConversionJob(entry: {
   status: 'success' | 'failed';
   errorMessage?: string | null;
   durationMs: number;
+  landingPath?: string | null;
+  referrer?: string | null;
+  utmSource?: string | null;
 }) {
   const admin = getSupabaseAdmin();
   if (!admin) return;
   try {
-    await admin.from('conversion_jobs').insert({
+    const baseRow = {
       user_id: entry.userId,
       file_id: entry.fileId,
       file_name: entry.fileName,
@@ -30,7 +33,17 @@ async function logConversionJob(entry: {
       status: entry.status,
       error_message: entry.errorMessage || null,
       duration_ms: entry.durationMs,
+    };
+    const { error } = await admin.from('conversion_jobs').insert({
+      ...baseRow,
+      landing_path: entry.landingPath || null,
+      referrer: entry.referrer || null,
+      utm_source: entry.utmSource || null,
     });
+    if (error) {
+      // Fallback if attribution columns are not yet migrated
+      await admin.from('conversion_jobs').insert(baseRow);
+    }
   } catch (e) {
     console.error('Failed to log conversion job:', e);
   }
@@ -42,6 +55,9 @@ export async function POST(req: NextRequest) {
   let fileSizeMb = 0;
   let targetVersion = '2020';
   let sourceVersion: string | null = null;
+  let landingPath: string | null = null;
+  let referrer: string | null = null;
+  let utmSource: string | null = null;
   const user = await getUserFromAuthHeader(req.headers.get('authorization'));
 
   try {
@@ -49,6 +65,9 @@ export async function POST(req: NextRequest) {
     const file = formData.get('file') as File;
     targetVersion = (formData.get('targetVersion') as string) || '2020';
     sourceVersion = (formData.get('sourceVersion') as string) || null;
+    landingPath = (formData.get('landingPath') as string) || null;
+    referrer = (formData.get('referrer') as string) || req.headers.get('referer') || null;
+    utmSource = (formData.get('utmSource') as string) || null;
 
     if (!file) {
       return NextResponse.json({ error: 'No file provided' }, { status: 400 });
@@ -87,6 +106,9 @@ export async function POST(req: NextRequest) {
             targetVersion,
             status: 'success',
             durationMs: Date.now() - startedAt,
+            landingPath,
+            referrer,
+            utmSource,
           });
 
           return NextResponse.json({
@@ -116,6 +138,9 @@ export async function POST(req: NextRequest) {
       targetVersion,
       status: 'success',
       durationMs: Date.now() - startedAt,
+      landingPath,
+      referrer,
+      utmSource,
     });
 
     return NextResponse.json({
@@ -137,6 +162,9 @@ export async function POST(req: NextRequest) {
       status: 'failed',
       errorMessage: error?.message || 'Conversion failed',
       durationMs: Date.now() - startedAt,
+      landingPath,
+      referrer,
+      utmSource,
     });
 
     return NextResponse.json(

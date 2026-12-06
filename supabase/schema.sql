@@ -49,8 +49,15 @@ create table if not exists public.conversion_jobs (
   status text not null default 'success' check (status in ('success', 'failed')),
   error_message text,
   duration_ms integer,
+  landing_path text,
+  referrer text,
+  utm_source text,
   created_at timestamptz not null default now()
 );
+
+alter table public.conversion_jobs add column if not exists landing_path text;
+alter table public.conversion_jobs add column if not exists referrer text;
+alter table public.conversion_jobs add column if not exists utm_source text;
 
 -- 4. Daily Free Quota Ledger (Account-bound: user:<uuid>, resets UTC daily)
 create table if not exists public.daily_quota_usage (

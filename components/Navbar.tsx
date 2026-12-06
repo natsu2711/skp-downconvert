@@ -80,55 +80,62 @@ export default function Navbar({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navLinks = [
-    { href: '#version-converter', label: t.navConverter },
-    { href: '#versions', label: t.navVersions },
-    { href: '#how-it-works', label: t.navHowItWorks },
-    { href: '#pricing', label: t.navPricing },
-    { href: '#faq', label: t.navFaq },
+    { href: '/', label: 'All Tools', isRoute: true },
+    { href: '#version-converter', label: t.navConverter, isRoute: false },
+    { href: '/tools/sketchup-version-checker', label: 'Version Checker', isRoute: true },
+    { href: '/guides', label: 'Guides', isRoute: true },
+    { href: '/vocal-remover', label: 'Vocal Remover', isRoute: true },
+    { href: '#pricing', label: t.navPricing, isRoute: false },
   ];
 
   return (
     <header className="sticky top-0 z-40 border-b border-border/80 bg-card/85 backdrop-blur-xl transition-colors">
       <div className="container flex h-16 items-center justify-between gap-3">
-        {/* Brand */}
-        <div className="flex items-center gap-7">
+        <div className="flex items-center gap-6">
           <Link
-            href={getLocalePath(locale)}
+            href="/"
             className="group flex items-center gap-2.5 rounded-xl px-1.5 py-1 transition-colors hover:bg-muted/60"
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-blue-600 text-white shadow-md shadow-primary/25 transition-transform duration-200 group-hover:-translate-y-0.5">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-cta text-white shadow-md shadow-primary/25 transition-transform duration-200 group-hover:-translate-y-0.5">
               <BrandCubeMark className="h-5 w-5" />
             </span>
             <div className="flex flex-col">
-              <span className="font-heading text-sm font-bold leading-none tracking-tight text-foreground sm:text-[15px]">
-                SKP<span className="text-primary">Downconvert</span>
+              <span className="font-heading text-sm font-extrabold leading-none tracking-tight text-foreground sm:text-[15px]">
+                Aoidos<span className="text-primary">.org</span>
               </span>
               <span className="mt-0.5 hidden font-mono-tech text-[10px] font-medium uppercase tracking-wider text-muted-foreground sm:block">
-                CAD Studio Utility
+                SKP Converter
               </span>
             </div>
           </Link>
 
-          {/* Desktop Navigation */}
           <nav
             aria-label="Primary navigation"
             className="hidden lg:flex items-center gap-1 text-sm font-medium text-muted-foreground"
           >
-            {navLinks.map((link) => (
-              <a
-                key={link.href}
-                href={link.href}
-                className="rounded-lg px-3 py-2 transition-colors hover:bg-muted/70 hover:text-foreground"
-              >
-                {link.label}
-              </a>
-            ))}
+            {navLinks.map((link) =>
+              link.isRoute ? (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className="rounded-lg px-2.5 py-2 transition-colors hover:bg-muted/70 hover:text-foreground"
+                >
+                  {link.label}
+                </Link>
+              ) : (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  className="rounded-lg px-2.5 py-2 transition-colors hover:bg-muted/70 hover:text-foreground"
+                >
+                  {link.label}
+                </a>
+              )
+            )}
           </nav>
         </div>
 
-        {/* Right Controls */}
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-          {/* Locale Switcher (Desktop/Tablet) */}
           <label className="relative hidden h-10 cursor-pointer items-center rounded-xl border border-border bg-background/80 px-2.5 text-xs font-semibold text-foreground transition-colors hover:border-primary/40 hover:bg-muted/60 sm:inline-flex">
             <Globe className="mr-1.5 h-3.5 w-3.5 text-primary" aria-hidden="true" />
             <select
@@ -148,7 +155,6 @@ export default function Navbar({
             </select>
           </label>
 
-          {/* User / Auth */}
           {userEmail ? (
             <>
               <span className="hidden sm:inline-flex h-10 items-center gap-1.5 rounded-xl border border-primary/25 bg-accent px-3 font-mono-tech text-xs font-semibold text-accent-foreground">
@@ -193,7 +199,6 @@ export default function Navbar({
             </button>
           )}
 
-          {/* Theme Toggle */}
           <button
             type="button"
             onClick={onToggleTheme}
@@ -207,7 +212,6 @@ export default function Navbar({
             )}
           </button>
 
-          {/* Mobile Menu Toggle */}
           <button
             type="button"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
@@ -224,20 +228,30 @@ export default function Navbar({
         </div>
       </div>
 
-      {/* Mobile Drawer */}
       {mobileMenuOpen && (
         <div className="border-t border-border bg-card px-4 py-3 lg:hidden">
           <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
-            {navLinks.map((link) => (
-              <a
-                key={link.href}
-                href={link.href}
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex min-h-[44px] items-center rounded-xl px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted"
-              >
-                {link.label}
-              </a>
-            ))}
+            {navLinks.map((link) =>
+              link.isRoute ? (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex min-h-[44px] items-center rounded-xl px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+                >
+                  {link.label}
+                </Link>
+              ) : (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex min-h-[44px] items-center rounded-xl px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+                >
+                  {link.label}
+                </a>
+              )
+            )}
             <div className="mt-2 flex items-center justify-between rounded-xl border border-border bg-background px-3 py-2 sm:hidden">
               <span className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
                 <Globe className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
@@ -260,18 +274,6 @@ export default function Navbar({
                 ))}
               </select>
             </div>
-            {userEmail && userProfile && (
-              <div className="mt-2 flex items-center justify-between rounded-xl border border-primary/20 bg-accent px-3 py-2.5 text-xs font-semibold text-accent-foreground">
-                <span>Account Balance</span>
-                <span className="font-mono-tech">
-                  {userProfile.plan === 'yearly'
-                    ? 'Annual Pro ∞'
-                    : userProfile.plan === 'monthly'
-                    ? 'Monthly Pro ∞'
-                    : `${userProfile.credits} credits`}
-                </span>
-              </div>
-            )}
           </nav>
         </div>
       )}

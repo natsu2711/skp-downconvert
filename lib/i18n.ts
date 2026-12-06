@@ -1,11 +1,13 @@
-export type Locale = 'en' | 'zh' | 'ja' | 'de' | 'es' | 'tr' | 'ko' | 'fr';
+export type Locale = 'en' | 'zh' | 'es' | 'pt' | 'id' | 'tr' | 'ja' | 'de' | 'ko' | 'fr';
 
 export const NON_DEFAULT_LOCALES: Exclude<Locale, 'en'>[] = [
   'zh',
+  'es',
+  'pt',
+  'id',
+  'tr',
   'ja',
   'de',
-  'es',
-  'tr',
   'ko',
   'fr',
 ];
@@ -18,10 +20,12 @@ export const LOCALE_META: Record<
 > = {
   en: { nativeName: 'English', shortLabel: 'EN', hrefLang: 'en' },
   zh: { nativeName: '简体中文', shortLabel: '中文', hrefLang: 'zh' },
+  es: { nativeName: 'Español', shortLabel: 'ES', hrefLang: 'es' },
+  pt: { nativeName: 'Português', shortLabel: 'PT', hrefLang: 'pt' },
+  id: { nativeName: 'Bahasa Indonesia', shortLabel: 'ID', hrefLang: 'id' },
+  tr: { nativeName: 'Türkçe', shortLabel: 'TR', hrefLang: 'tr' },
   ja: { nativeName: '日本語', shortLabel: '日本語', hrefLang: 'ja' },
   de: { nativeName: 'Deutsch', shortLabel: 'DE', hrefLang: 'de' },
-  es: { nativeName: 'Español', shortLabel: 'ES', hrefLang: 'es' },
-  tr: { nativeName: 'Türkçe', shortLabel: 'TR', hrefLang: 'tr' },
   ko: { nativeName: '한국어', shortLabel: '한국어', hrefLang: 'ko' },
   fr: { nativeName: 'Français', shortLabel: 'FR', hrefLang: 'fr' },
 };
@@ -123,7 +127,7 @@ export const DICTIONARY: Record<Locale, LocaleCopy> = {
     detectPlaceholder: 'Version is detected after upload',
     settingsTitle: 'Conversion settings and result',
     pricingNotice:
-      'Version inspection is free. Instant download starts at $3.90 (or 5-file pack at $1.98/file). Failed conversions are never charged.',
+      'Version check is 100% free. Sign in free for 1 daily download (up to 20 MB), or unlock 200 MB models from $4.90 (5-pack).',
     targetVersionLabel: 'Target SketchUp version',
     targetHint:
       'Save in the selected SKP release. Keep your original file as a backup and verify materials in your target SketchUp desktop version.',
@@ -207,7 +211,7 @@ export const DICTIONARY: Record<Locale, LocaleCopy> = {
     detectPlaceholder: '上传后自动识别版本号',
     settingsTitle: '转换设置与结果',
     pricingNotice:
-      '文件版本检测完全免费。单次极速下载仅需 $3.90（5 次项目包低至 $1.98/次），转换失败绝不扣费。',
+      '版本检测完全免费。免费登录即可每天下载 1 次（≤20 MB），商业大模型最高 200 MB 仅 $4.90/5次包起。',
     targetVersionLabel: '选择目标 SketchUp 版本',
     targetHint: '将按所选低版本格式重新保存，建议保留原文件并在目标桌面端核对材质。',
     convertBtnPrefix: '转换为 SketchUp',
@@ -287,7 +291,7 @@ export const DICTIONARY: Record<Locale, LocaleCopy> = {
     detectPlaceholder: 'アップロード後に自動検出されます',
     settingsTitle: '変換設定と結果',
     pricingNotice:
-      'バージョン判定は無料です。即時ダウンロードは $3.90〜（5回パックは1回 $1.98）。変換失敗時は課金されません。',
+      'バージョン判定は完全無料。無料ログインで毎日1回（20MBまで）ダウンロード可能、200MB対応は5回パック $4.90〜。',
     targetVersionLabel: '出力先の SketchUp バージョン',
     targetHint: '指定した旧バージョンの SKP 形式で保存します。元ファイルは必ずバックアップしてください。',
     convertBtnPrefix: 'SketchUp に変換:',
@@ -367,7 +371,7 @@ export const DICTIONARY: Record<Locale, LocaleCopy> = {
     detectPlaceholder: 'Wird nach dem Upload erkannt',
     settingsTitle: 'Einstellungen & Ergebnis',
     pricingNotice:
-      'Die Versionsprüfung ist kostenlos. Sofort-Download ab $3.90 (5er-Paket $1.98/Datei). Fehlgeschlagene Konvertierungen sind kostenlos.',
+      'Versionsprüfung kostenlos. Nach kostenlosem Login 1 Download/Tag (bis 20 MB) gratis; 200 MB ab $4.90 (5er-Paket).',
     targetVersionLabel: 'Ziel-SketchUp-Version',
     targetHint:
       'Speichert im gewählten SKP-Format. Behalten Sie die Originaldatei als Backup.',
@@ -449,7 +453,7 @@ export const DICTIONARY: Record<Locale, LocaleCopy> = {
     detectPlaceholder: 'Se detecta al subir el archivo',
     settingsTitle: 'Ajustes de conversión y resultado',
     pricingNotice:
-      'La detección de versión es gratis. Descarga inmediata desde $3.90 (o pack de 5 archivos a $1.98 c/u). Si falla, no se cobra.',
+      'Detección de versión gratis. Inicia sesión gratis para 1 descarga diaria (hasta 20 MB); modelos de 200 MB desde $4.90 (pack 5).',
     targetVersionLabel: 'Versión destino de SketchUp',
     targetHint: 'Guarda en la versión SKP elegida. Conserva tu archivo original como respaldo.',
     convertBtnPrefix: 'Convertir a SketchUp',
@@ -529,7 +533,7 @@ export const DICTIONARY: Record<Locale, LocaleCopy> = {
     detectPlaceholder: 'Yükleme sonrası otomatik algılanır',
     settingsTitle: 'Dönüştürme ayarları ve sonuç',
     pricingNotice:
-      'Sürüm tespiti ücretsizdir. Anında indirme $3.90’dan başlar (5’li paket dosya başı $1.98). Başarısız işlemler ücretlendirilmez.',
+      'Sürüm tespiti ücretsizdir. Ücretsiz girişle günde 1 indirme (20 MB’a kadar) bedava; 200 MB modeller $4.90 (5’li paket).',
     targetVersionLabel: 'Hedef SketchUp sürümü',
     targetHint: 'Seçilen SKP sürümünde kaydeder. Orijinal dosyanızı yedek olarak saklayın.',
     convertBtnPrefix: 'Dönüştür: SketchUp',
@@ -609,7 +613,7 @@ export const DICTIONARY: Record<Locale, LocaleCopy> = {
     detectPlaceholder: '업로드 후 자동 감지됩니다',
     settingsTitle: '변환 설정 및 결과',
     pricingNotice:
-      '버전 확인은 무료입니다. 즉시 다운로드는 $3.90부터 시작하며(5회 팩 회당 $1.98), 변환 실패 시 과금되지 않습니다.',
+      '버전 확인 무료. 무료 로그인 시 매일 1회(최대 20MB) 무료 다운로드, 200MB 대용량 모델은 5회 팩 $4.90부터.',
     targetVersionLabel: '변환할 SketchUp 버전',
     targetHint: '선택한 하위 SKP 형식으로 저장됩니다. 원본 파일은 별도로 보관하세요.',
     convertBtnPrefix: '변환하기: SketchUp',
@@ -689,7 +693,7 @@ export const DICTIONARY: Record<Locale, LocaleCopy> = {
     detectPlaceholder: 'Détectée après import',
     settingsTitle: 'Paramètres et résultat',
     pricingNotice:
-      'La détection de version est gratuite. Téléchargement instantané dès $3.90 (pack 5 fichiers à $1.98/fichier). Aucun frais en cas d’échec.',
+      'Détection gratuite. Connexion gratuite pour 1 téléchargement/jour (20 Mo max) ; modèles 200 Mo dès $4.90 (pack 5).',
     targetVersionLabel: 'Version SketchUp cible',
     targetHint: 'Enregistre dans la version choisie. Conservez toujours une copie de l’original.',
     convertBtnPrefix: 'Convertir vers SketchUp',
@@ -729,18 +733,181 @@ export const DICTIONARY: Record<Locale, LocaleCopy> = {
     pricingDesc: 'Payez uniquement au besoin, sans abonnement imposé.',
     faqHeading: 'FAQ du convertisseur de version SketchUp',
   },
+  pt: {
+    metaTitle: 'Conversor de Versão SketchUp Online | Converter SKP para Versão Anterior (2026 para 2017)',
+    metaDescription:
+      'Converta arquivos SketchUp (.skp) 2026, 2025 ou 2024 para SketchUp 2020 ou 2017 Make online em segundos, sem SketchUp Pro. Mantém materiais, cenas e componentes.',
+    keywords: [
+      'converter sketchup para versao anterior online',
+      'conversor de skp online',
+      'abrir sketchup 2026 no 2017',
+      'salvar sketchup versao antiga',
+      'baixar versao arquivo skp',
+    ],
+    navConverter: 'Conversor',
+    navVersions: 'Versões',
+    navHowItWorks: 'Como funciona',
+    navPricing: 'Preços',
+    navFaq: 'FAQ',
+    signIn: 'Entrar',
+    signOut: 'Sair',
+    eyebrow: 'CONVERSOR DE VERSÃO SKP ONLINE',
+    h1: 'Conversor de Versão SketchUp Online',
+    subtitle: 'Converta arquivos .skp novos (2024–2026) para a versão exata do SketchUp que você usa.',
+    heroDesc:
+      'Envie seu modelo SketchUp 2026, 2025 ou 2024, verifique o cabeçalho gratuitamente e salve para SketchUp 2020 ou 2017 Make direto no navegador com texturas e cenas preservadas.',
+    ctaPrimary: 'Converter meu arquivo SKP',
+    ctaSecondary: 'Ver pares de versões',
+    trust1: 'Conversão SKP nativa online',
+    trust2: 'Compatível do SketchUp 8 ao 2026',
+    trust3: 'Sem SketchUp Pro ou plugins',
+    workspaceTitle: 'Área de conversão SketchUp',
+    workspaceDesc: 'Verifique a versão do arquivo, escolha a versão destino e faça download.',
+    sourceFile: 'Arquivo de origem',
+    freeVersionCheck: 'Verificação gratuita',
+    dropTitle: 'Arraste seu arquivo SKP aqui',
+    dropHint: 'ou clique para selecionar · .skp até 200 MB',
+    fileDetailsTitle: 'Detalhes do arquivo e versão',
+    fileNameLabel: 'Nome do arquivo',
+    fileSizeLabel: 'Tamanho',
+    detectedSourceLabel: 'Versão detectada',
+    detectPlaceholder: 'Envie um arquivo para detectar',
+    settingsTitle: 'Configurações e saída',
+    pricingNotice:
+      'Verificação de versão grátis. Entre grátis para 1 download diário (até 20 MB); arquivos até 200 MB a partir de $4.90 (pacote 5).',
+    targetVersionLabel: 'Versão SketchUp de destino',
+    targetHint: 'Salva no formato escolhido mantendo componentes, texturas e cenas.',
+    convertBtnPrefix: 'Converter para SketchUp',
+    convertingPrefix: 'Convertendo para SketchUp',
+    resultEmptyTitle: 'Os detalhes do arquivo convertido aparecerão aqui',
+    resultEmptyDesc: 'Após concluir a conversão, baixe seu modelo compatível neste painel.',
+    versionsHeading: 'Conversões SketchUp mais populares',
+    versionsDesc: 'Abra diretamente uma página pré-configurada para o seu par de versões.',
+    timelineHeading1: 'Todas as versões do SketchUp.',
+    timelineHeading2: 'Conectadas.',
+    timelineDesc:
+      'Do SketchUp 2017 Make ao SketchUp 2026 — elimine erros de incompatibilidade entre arquitetos, marceneiros e renderizadores.',
+    whyHeading: 'Por que meu arquivo SketchUp não abre na versão antiga?',
+    whyBody:
+      'A Trimble removeu a opção "Salvar como versão anterior" no SketchUp 2024–2026 e adotou o formato sem versão em 2021. Versões antigas (2017–2020) exigem a regravação do esquema binário nativo.',
+    whyLink: 'Ver política oficial de versões da Trimble',
+    stepsHeading: 'Converta seu SKP em 3 passos simples',
+    stepsDesc: 'Envie, escolha a versão destino e baixe em segundos no Mac ou Windows.',
+    steps: [
+      {
+        step: '1',
+        title: 'Envie seu arquivo SKP',
+        desc: 'Arraste seu modelo .skp para ler gratuitamente o cabeçalho e a versão de origem.',
+      },
+      {
+        step: '2',
+        title: 'Escolha a versão destino',
+        desc: 'Selecione SketchUp 2020, 2017 Make ou SketchUp 8 conforme o computador destino.',
+      },
+      {
+        step: '3',
+        title: 'Converta e baixe',
+        desc: 'Baixe em segundos seu arquivo .skp editável com materiais, tags/camadas e cenas intactos.',
+      },
+    ],
+    pricingHeading: 'Preços simples e transparentes',
+    pricingDesc: '1 conversão grátis por dia ou planos acessíveis para arquivos de até 200 MB.',
+    faqHeading: 'Perguntas Frequentes (SketchUp)',
+  },
+  id: {
+    metaTitle: 'Konverter Versi SketchUp Online | Ubah File SKP ke Versi Lama (2026 ke 2017)',
+    metaDescription:
+      'Ubah file SketchUp (.skp) 2026, 2025, atau 2024 ke SketchUp 2020 atau 2017 Make secara online dalam hitungan detik tanpa SketchUp Pro. Material, scene, dan komponen tetap utuh.',
+    keywords: [
+      'convert sketchup ke versi lama online',
+      'ubah skp 2026 ke 2017',
+      'buka file sketchup versi baru di versi lama',
+      'downgrade sketchup online gratis',
+      'konverter versi skp',
+    ],
+    navConverter: 'Konverter',
+    navVersions: 'Daftar Versi',
+    navHowItWorks: 'Cara Kerja',
+    navPricing: 'Harga',
+    navFaq: 'FAQ',
+    signIn: 'Masuk',
+    signOut: 'Keluar',
+    eyebrow: 'KONVERTER VERSI SKP ONLINE',
+    h1: 'Konverter Versi SketchUp Online',
+    subtitle: 'Downgrade file .skp terbaru (2024–2026) ke versi SketchUp lama yang Anda gunakan.',
+    heroDesc:
+      'Unggah model SketchUp 2026, 2025, atau 2024, cek header versi gratis, lalu ubah ke SketchUp 2020 atau 2017 Make langsung di browser dengan material dan scene tetap utuh.',
+    ctaPrimary: 'Konversi file SKP saya',
+    ctaSecondary: 'Lihat pasangan versi',
+    trust1: 'Konversi SKP native online',
+    trust2: 'Dukung SketchUp 8 hingga 2026',
+    trust3: 'Tanpa SketchUp Pro atau plugin',
+    workspaceTitle: 'Ruang Konversi SketchUp',
+    workspaceDesc: 'Cek versi file, pilih target rilis SketchUp, lalu unduh hasilnya.',
+    sourceFile: 'File sumber',
+    freeVersionCheck: 'Cek versi gratis',
+    dropTitle: 'Tarik file SKP Anda ke sini',
+    dropHint: 'atau klik untuk memilih · .skp hingga 200 MB',
+    fileDetailsTitle: 'Detail file & versi',
+    fileNameLabel: 'Nama file',
+    fileSizeLabel: 'Ukuran',
+    detectedSourceLabel: 'Versi terdeteksi',
+    detectPlaceholder: 'Unggah file untuk mendeteksi',
+    settingsTitle: 'Pengaturan & hasil',
+    pricingNotice:
+      'Cek versi 100% gratis. Masuk gratis untuk 1 unduhan harian (maks 20 MB); file hingga 200 MB mulai $4.90 (paket 5 file).',
+    targetVersionLabel: 'Target versi SketchUp',
+    targetHint: 'Menyimpan ke format versi pilihan dengan komponen dan tekstur tetap utuh.',
+    convertBtnPrefix: 'Konversi ke SketchUp',
+    convertingPrefix: 'Mengonversi ke SketchUp',
+    resultEmptyTitle: 'Detail hasil konversi akan muncul di sini',
+    resultEmptyDesc: 'Setelah selesai, unduh file .skp versi lama Anda langsung dari panel ini.',
+    versionsHeading: 'Konversi SketchUp paling populer',
+    versionsDesc: 'Buka halaman prasetel untuk pasangan versi SketchUp yang Anda butuhkan.',
+    timelineHeading1: 'Semua Versi SketchUp.',
+    timelineHeading2: 'Terhubung.',
+    timelineDesc:
+      'Dari SketchUp Make 2017 hingga SketchUp 2026 — atasi error file versi baru antara arsitek, kontraktor, dan mahasiswa.',
+    whyHeading: 'Mengapa file SketchUp tidak bisa dibuka di versi lama?',
+    whyBody:
+      'Trimble menghapus opsi "Save As older version" di SketchUp 2024–2026 dan memakai format versionless sejak 2021. Versi 2017–2020 membutuhkan penulisan ulang header biner agar bisa dibuka.',
+    whyLink: 'Baca kebijakan kompatibilitas resmi SketchUp',
+    stepsHeading: 'Ubah file SKP dalam 3 langkah mudah',
+    stepsDesc: 'Unggah, pilih target versi, dan unduh dalam hitungan detik di Windows atau Mac.',
+    steps: [
+      {
+        step: '1',
+        title: 'Unggah file SKP',
+        desc: 'Tarik file .skp untuk memeriksa versi asli dan ukuran file secara gratis.',
+      },
+      {
+        step: '2',
+        title: 'Pilih target versi',
+        desc: 'Pilih SketchUp 2020, 2017 Make, atau SketchUp 8 sesuai komputer penerima.',
+      },
+      {
+        step: '3',
+        title: 'Konversi & unduh',
+        desc: 'Dapatkan file .skp yang bisa langsung diedit lengkap dengan material, layer, dan scene.',
+      },
+    ],
+    pricingHeading: 'Harga transparan & fleksibel',
+    pricingDesc: 'Gratis 1 kali sehari atau upgrade untuk proyek komersial hingga 200 MB.',
+    faqHeading: 'Pertanyaan Umum Konverter SketchUp',
+  },
 };
 
 export function getLocalePath(locale: Locale): string {
-  return locale === 'en' ? '/' : `/${locale}`;
+  return locale === 'en' ? '/skp-converter' : `/${locale}`;
 }
 
 export function buildHrefLangAlternates(baseUrl: string) {
+  const cleanBase = baseUrl.replace(/\/+$/, '');
   const languages: Record<string, string> = {};
   for (const locale of ALL_LOCALES) {
     languages[LOCALE_META[locale].hrefLang] =
-      locale === 'en' ? baseUrl : `${baseUrl}/${locale}`;
+      locale === 'en' ? `${cleanBase}/skp-converter` : `${cleanBase}/${locale}`;
   }
-  languages['x-default'] = baseUrl;
+  languages['x-default'] = `${cleanBase}/skp-converter`;
   return languages;
 }
